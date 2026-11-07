@@ -23,6 +23,7 @@
     "@tanstack/react-query-devtools": "^5.107.1",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-router-devtools": "^1.167.2",
+    "@tanstack/react-start": "^1.169.4",
     "@tanstack/react-table": "^9.3.1",
     "class-variance-authority": "^0.7.1",
     "cmdk": "^1.1.1",
@@ -47,6 +48,7 @@
   "devDependencies": {
     "@babel/core": "^7.29.7",
     "@rolldown/plugin-babel": "^0.3.0",
+    "@tanstack/react-router-ssr-query": "^1.167.3",
     "@tanstack/router-plugin": "^1.168.48",
     "@total-typescript/ts-reset": "^0.6.1",
     "@types/babel__core": "^7.20.5",

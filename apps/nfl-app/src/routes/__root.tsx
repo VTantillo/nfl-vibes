@@ -1,26 +1,75 @@
-import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
+import type { QueryClient } from '@tanstack/react-query'
+import {
+  Outlet,
+  HeadContent,
+  Scripts,
+  Link,
+  createRootRouteWithContext,
+} from '@tanstack/react-router'
+import type { ReactNode } from 'react'
 
+import { Providers } from '@/components/providers'
 import { ThemeToggle } from '@/components/theme-toggle'
 
-const RootLayout = () => (
-  <>
-    <div className={'flex justify-between border-b px-8 py-2'}>
-      <div className="flex items-center gap-2">
-        <Link to="/" className="[&.active]:font-bold">
-          Home
-        </Link>
-        <Link to="/about" className="[&.active]:font-bold">
-          About
-        </Link>
+import appCss from '../index.css?url'
+
+export const Route = createRootRouteWithContext<{
+  queryClient: QueryClient
+}>()({
+  head: () => ({
+    meta: [
+      {
+        charSet: 'utf-8',
+      },
+      {
+        name: 'viewport',
+        content: 'width=device-width, initial-scale=1',
+      },
+      {
+        title: 'NFL Vibes',
+      },
+    ],
+
+    links: [
+      {
+        rel: 'stylesheet',
+        href: appCss,
+      },
+    ],
+  }),
+  component: RootComponent,
+})
+
+function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <Providers>{children}</Providers>
+        <Scripts />
+      </body>
+    </html>
+  )
+}
+
+function RootComponent() {
+  return (
+    <RootDocument>
+      <div className={'flex justify-between border-b px-8 py-2'}>
+        <div className="flex items-center gap-2">
+          <Link to="/" className="[&.active]:font-bold">
+            Home
+          </Link>
+          <Link to="/about" className="[&.active]:font-bold">
+            About
+          </Link>
+        </div>
+
+        <ThemeToggle />
       </div>
-
-      <ThemeToggle />
-    </div>
-    <hr />
-    <Outlet />
-    <TanStackRouterDevtools />
-  </>
-)
-
-export const Route = createRootRoute({ component: RootLayout })
+      <Outlet />
+    </RootDocument>
+  )
+}
