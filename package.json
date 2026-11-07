@@ -1,0 +1,22 @@
+{
+  "name": "nfl-vibes",
+  "private": true,
+  "workspaces": [
+    "apps/**",
+    "pkgs/**"
+  ],
+  "type": "module",
+  "module": "index.ts",
+  "scripts": {
+    "typecheck": "bun check"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "oxfmt": "^0.77.0",
+    "oxlint": "^1.92.0",
+    "typescript": "^7.1.0-beta"
+  },
+  "peerDependencies": {
+    "typescript": "^7"
+  }
+}
