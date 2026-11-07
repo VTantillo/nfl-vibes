@@ -1,17 +1,6 @@
 version: '3.8'
 
 services:
-  # fm-app:
-  #   container_name: fairmate
-  #   image: fairmate-app
-  #   ports:
-  #     - 8080:3000
-  #   networks:
-  #     - fairmate-network
-  #   depends_on:
-  #     pg-db:
-  #       condition: service_healthy
-
   pg-db:
     container_name: nfl-db
     image: postgres:18-bookworm
