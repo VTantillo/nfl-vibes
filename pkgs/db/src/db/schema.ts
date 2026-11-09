@@ -42,7 +42,7 @@ export type NewRefDivisionTeam = typeof dbRefDivisionTeam.$inferInsert
 
 export const dbRefGame = pgTable('ref_game', {
   id: text('id').primaryKey().notNull(),
-  season: integer('seasson').notNull(),
+  season: integer('season').notNull(),
   week: integer('week').notNull(),
   homeTeamId: text('home_team_id')
     .references(() => dbRefTeam.id, {
@@ -65,7 +65,7 @@ export const dbGameResult = pgTable('game_result', {
       onDelete: 'cascade',
     })
     .notNull(),
-  winningTeamId: text('winnging_team_id').references(() => dbRefTeam.id, {
+  winningTeamId: text('winning_team_id').references(() => dbRefTeam.id, {
     onDelete: 'cascade',
   }),
   homeScore: integer('home_score').notNull(),

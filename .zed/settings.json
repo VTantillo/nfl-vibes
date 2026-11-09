@@ -23,7 +23,6 @@
   },
   "lsp": {
     "typescript-ls": {
-      // the extension's own download is TypeScript 7.0, which has no content mappers
       "binary": {
         "path": "node_modules/typescript/bin/tsc",
         "arguments": ["--lsp", "--stdio"]
