@@ -1,7 +1,6 @@
--- get_scores
 select
   week
-, seasson as season
+, h_team.abreviation
 , concat
   ( lpad( h_team.abreviation, 3, ' '), ' ', lpad(gr.home_score::text, 3, ' '), ' - '
   , rpad(gr.away_score::text, 3, ' '), ' ', rpad( a_team.abreviation, 3, ' ')
