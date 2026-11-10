@@ -4,9 +4,8 @@
 
   // Add this
   "compilerOptions": {
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }
-  },
+  }
 }

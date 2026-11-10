@@ -27,6 +27,23 @@
       "@/*": ["./src/*"]
     }
   },
-  "contentMappers": [{ "package": "reylo", "extensions": [".sql", ".reylo.yaml", ".reylo.yml"] }],
+  "contentMappers": [
+    { "package": "reylo", "extensions": [".sql", ".reylo.yaml", ".reylo.yml"] },
+    {
+      "package": "motherload",
+      "extensions": [
+        ".toml",
+        ".yaml",
+        ".yml",
+        ".jsonc",
+        ".json5",
+        ".env",
+        ".csv",
+        ".tsv",
+        ".txt",
+        ".md"
+      ]
+    }
+  ],
   "include": ["src"]
 }

@@ -24,8 +24,8 @@ function Index() {
       <h1>Scores</h1>
       <div>
         {scores.map((s) => (
-          <div key={s.scoreline}>
-            {s.week} - {s.scoreline} - {s.winner}
+          <div key={s.score_line}>
+            {s.week} - {s.score_line} - {s.winner} - {s.season}
           </div>
         ))}
       </div>
