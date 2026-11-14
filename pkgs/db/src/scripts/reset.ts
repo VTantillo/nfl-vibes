@@ -1,20 +1,19 @@
-import 'dotenv/config'
-import { drizzle } from 'drizzle-orm/node-postgres'
+import { db } from '../db/client'
 
 import { dbRefDivision, dbRefTeam } from '../db/schema'
 
-async function main() {
+function main() {
   console.log('Resetting the DB')
   try {
-    const db = drizzle(process.env.DATABASE_URL!)
+    db.transaction((tx) => {
+      tx.delete(dbRefDivision).run()
+      tx.delete(dbRefTeam).run()
+    })
 
-    await db.delete(dbRefDivision)
-    await db.delete(dbRefTeam)
-
-    console.log('DB has been seeded')
+    console.log('DB has been reset')
     process.exit(0)
   } catch (e) {
-    console.error('Seeding db failed', e)
+    console.error('Resetting db failed', e)
     process.exit(1)
   }
 }

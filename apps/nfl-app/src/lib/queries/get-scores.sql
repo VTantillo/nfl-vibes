@@ -1,9 +1,8 @@
 select
   week
-, h_team.abreviation
-, concat
-  ( lpad( h_team.abreviation, 3, ' '), ' ', lpad(gr.home_score::text, 3, ' '), ' - '
-  , rpad(gr.away_score::text, 3, ' '), ' ', rpad( a_team.abreviation, 3, ' ')
+, printf
+  ( '%3s %3d - %-3d %-3s'
+  , h_team.abreviation, gr.home_score, gr.away_score, a_team.abreviation
   ) as score_line
 , w_team.name as winner
 from ref_game g

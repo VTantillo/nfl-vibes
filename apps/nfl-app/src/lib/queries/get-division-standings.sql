@@ -31,10 +31,10 @@ standings as (
     t.id as team_id,
     t.name as team_name,
     t.abreviation as team_abbreviation,
-    count(tg.team_id) filter (where tg.points_for > tg.points_against)::int as wins,
-    count(tg.team_id) filter (where tg.points_for < tg.points_against)::int as losses,
-    count(tg.team_id) filter (where tg.points_for = tg.points_against)::int as ties,
-    count(tg.team_id)::int as games_played
+    count(tg.team_id) filter (where tg.points_for > tg.points_against) as wins,
+    count(tg.team_id) filter (where tg.points_for < tg.points_against) as losses,
+    count(tg.team_id) filter (where tg.points_for = tg.points_against) as ties,
+    count(tg.team_id) as games_played
   from ref_division d
   join ref_division_team dt on dt.division_id = d.id
   join ref_team t on t.id = dt.team_id
@@ -54,8 +54,8 @@ select
   ties,
   games_played,
   case
-    when games_played = 0 then 0::double precision
-    else (wins + ties * 0.5)::double precision / games_played
+    when games_played = 0 then 0.0
+    else (wins + ties * 0.5) / games_played
   end as win_percentage
 from standings
 order by division_name, division_id, win_percentage desc, team_name, team_id;

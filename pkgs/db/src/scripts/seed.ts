@@ -1,7 +1,6 @@
-import 'dotenv/config'
-import { drizzle } from 'drizzle-orm/node-postgres'
 import { ulid } from 'ulid'
 
+import { db } from '../db/client'
 import {
   dbRefDivision,
   dbRefTeam,
@@ -3210,15 +3209,14 @@ const dbGameResults: Array<NewGameResult> = [
   },
 ]
 
-async function main() {
+function main() {
   try {
-    const db = drizzle(process.env.DATABASE_URL!)
-    await db.transaction(async (tx) => {
-      await tx.insert(dbRefTeam).values(Object.values(dbTeams))
-      await tx.insert(dbRefDivision).values(Object.values(dbDivisions))
-      await tx.insert(dbRefDivisionTeam).values(Object.values(dbDivisionTeams))
-      await tx.insert(dbRefGame).values(dbGames)
-      await tx.insert(dbGameResult).values(dbGameResults)
+    db.transaction((tx) => {
+      tx.insert(dbRefTeam).values(Object.values(dbTeams)).run()
+      tx.insert(dbRefDivision).values(Object.values(dbDivisions)).run()
+      tx.insert(dbRefDivisionTeam).values(Object.values(dbDivisionTeams)).run()
+      tx.insert(dbRefGame).values(dbGames).run()
+      tx.insert(dbGameResult).values(dbGameResults).run()
     })
 
     console.log('DB has been seeded')

@@ -1,12 +1,15 @@
-import { pgTable, text, timestamp, integer } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
+import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core'
 
 const timestamps = {
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at'),
-  // deletedAt: timestamp('deleted_at'),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .default(sql`(unixepoch())`)
+    .notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }),
+  // deletedAt: integer('deleted_at', { mode: 'timestamp' }),
 }
 
-export const dbRefTeam = pgTable('ref_team', {
+export const dbRefTeam = sqliteTable('ref_team', {
   id: text('id').primaryKey().notNull(),
   name: text('name').notNull(),
   fullName: text('short_name').notNull(),
@@ -16,7 +19,7 @@ export const dbRefTeam = pgTable('ref_team', {
 export type RefTeam = typeof dbRefTeam.$inferSelect
 export type NewRefTeam = typeof dbRefTeam.$inferInsert
 
-export const dbRefDivision = pgTable('ref_division', {
+export const dbRefDivision = sqliteTable('ref_division', {
   id: text('id').primaryKey().notNull(),
   name: text('name').notNull(),
   ...timestamps,
@@ -24,7 +27,7 @@ export const dbRefDivision = pgTable('ref_division', {
 export type RefDivision = typeof dbRefDivision.$inferSelect
 export type NewRefDivision = typeof dbRefDivision.$inferInsert
 
-export const dbRefDivisionTeam = pgTable('ref_division_team', {
+export const dbRefDivisionTeam = sqliteTable('ref_division_team', {
   id: text('id').primaryKey().notNull(),
   divisionId: text('division_id')
     .references(() => dbRefDivision.id, {
@@ -40,7 +43,7 @@ export const dbRefDivisionTeam = pgTable('ref_division_team', {
 export type RefDivisionTeam = typeof dbRefDivisionTeam.$inferSelect
 export type NewRefDivisionTeam = typeof dbRefDivisionTeam.$inferInsert
 
-export const dbRefGame = pgTable('ref_game', {
+export const dbRefGame = sqliteTable('ref_game', {
   id: text('id').primaryKey().notNull(),
   season: integer('season').notNull(),
   week: integer('week').notNull(),
@@ -58,7 +61,7 @@ export const dbRefGame = pgTable('ref_game', {
 export type RefGame = typeof dbRefGame.$inferSelect
 export type NewRefGame = typeof dbRefGame.$inferInsert
 
-export const dbGameResult = pgTable('game_result', {
+export const dbGameResult = sqliteTable('game_result', {
   id: text('id').primaryKey().notNull(),
   gameId: text('game_id')
     .references(() => dbRefGame.id, {

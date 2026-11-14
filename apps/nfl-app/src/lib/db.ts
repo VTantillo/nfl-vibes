@@ -1,8 +1,8 @@
 import '../../.env'
-import { SQL } from 'bun'
+import { Database } from 'bun:sqlite'
 
-export const db = new SQL({
-  url: process.env.DATABASE_URL,
-  idleTimeout: 10,
-  transform: SQL.camel,
-})
+// Resolved relative to the app's package.json, matching Reylo's DATABASE_URL.
+const databaseUrl = process.env.DATABASE_URL || 'file:../../nfl.db'
+const path = databaseUrl.replace(/^file:(\/\/)?/, '')
+
+export const db = new Database(path)
