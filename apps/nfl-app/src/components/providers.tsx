@@ -1,7 +1,8 @@
 'use client'
 
-import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { createStore, Provider } from 'jotai'
+
+import { Devtools } from '@/components/devtools/tanstack-devtools'
 
 import { ThemeProvider } from './theme-provider'
 import { Toaster } from './ui/toast'
@@ -20,7 +21,7 @@ export function Providers({ children }: Props) {
         <ThemeProvider defaultTheme="dark" storageKey="nfl-ui-theme">
           {children}
           <Toaster />
-          <ReactQueryDevtools position={'bottom'} />
+          <Devtools />
         </ThemeProvider>
       </TooltipProvider>
     </Provider>

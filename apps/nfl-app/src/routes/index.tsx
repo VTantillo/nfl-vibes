@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
+import { useNflDevtoolsSchedule } from '@/components/devtools/use-nfl-devtools'
 import { db } from '@/lib/db'
 import getScores from '@/lib/queries/get-week-scores.sql'
 
@@ -16,7 +17,7 @@ export const Route = createFileRoute('/')({
 
 function Index() {
   const weeks = Route.useLoaderData()
-  console.log(weeks)
+  useNflDevtoolsSchedule(weeks)
 
   return (
     <div className="p-2">

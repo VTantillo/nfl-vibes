@@ -51,6 +51,9 @@
   "devDependencies": {
     "@babel/core": "^7.29.7",
     "@rolldown/plugin-babel": "^0.3.0",
+    "@tanstack/devtools-event-client": "^0.5.1",
+    "@tanstack/devtools-vite": "^0.8.6",
+    "@tanstack/react-devtools": "^0.10.14",
     "@tanstack/react-router-ssr-query": "^1.167.3",
     "@tanstack/router-plugin": "^1.168.48",
     "@total-typescript/ts-reset": "^0.6.1",
