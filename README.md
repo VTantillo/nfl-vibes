@@ -14,14 +14,18 @@ nfl-vibes/
 ├─ apps/
 │  └─ nfl-app/            # Tanstack Start Application
 ├─ pkgs/
-│  └─ db/                 # Database schema & migrations (Drizzle ORM)
-├─ docker-compose.yml     # Specifies Postgres docker container for DB
+│  └─ db/                 # Database schema & migrations (Drizzle ORM, SQLite)
+├─ GLOSSARY.md            # Domain vocabulary
+├─ docs/adr/              # Architecture decision records
 └─ local.env
 ```
 
 ## Tech stack
 
 - Bun for managing TS dependencies
+- Database
+  - SQLite (see [ADR 0001](docs/adr/0001-sqlite.md))
+  - Drizzle ORM + reylo (typed SQL queries)
 - Front-end
   - Tanstack start
   - Tanstack query, form, table as well
