@@ -8,6 +8,7 @@ import {
 } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
+import { useNflDevtoolsBridge } from '@/components/devtools/use-nfl-devtools'
 import { Providers } from '@/components/providers'
 import { ThemeToggle } from '@/components/theme-toggle'
 
@@ -55,6 +56,8 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 }
 
 function RootComponent() {
+  useNflDevtoolsBridge()
+
   return (
     <RootDocument>
       <div className={'flex justify-between border-b px-8 py-2'}>
