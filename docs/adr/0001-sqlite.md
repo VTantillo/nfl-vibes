@@ -1,6 +1,6 @@
 # SQLite as the database
 
-The app started with a Postgres target, but we migrated to SQLite (Drizzle `sqlite-core`) and are keeping it: a single-file database with no server to run fits a small friend-group app, and Drizzle + reylo already speak SQLite. Postgres-era artifacts (docker-compose, README) were removed. Note the hosting tension this creates is tracked deliberately — see ADRs and the wayfinder map's hosting ticket.
+The app started with a Postgres target, but we migrated to SQLite (Drizzle `sqlite-core`) and are keeping it: a single-file database with no server to run fits a small private League app, and Drizzle + reylo already speak SQLite. Postgres-era artifacts (docker-compose, README) were removed. Note the hosting tension this creates is tracked deliberately — see ADRs and the wayfinder map's hosting ticket.
 
 ## Considered Options
 

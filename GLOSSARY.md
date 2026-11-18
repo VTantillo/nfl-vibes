@@ -1,39 +1,70 @@
 # NFL Vibes
 
-Pick'em for a friend group: everyone predicts NFL game winners each week; the app grades the picks, ranks the group, simulates each player's predicted season into standings and a playoff picture, and lets them predict the postseason too.
+Pick'em for a friend league: everyone predicts NFL game winners each week; the app grades the picks, ranks the league, simulates each player's predicted season into standings and a playoff picture, and lets them predict the postseason too.
+
+## Vocabulary convention
+
+**League** means a player's private pick'em circle, as in fantasy football. The institution is always written **the NFL**, never "the league", so the two never collide in the same sentence.
 
 ## Language
 
-**Group**:
-A shared pick'em circle of players with one leaderboard. Created by an owner, joined via a join code.
-_Avoid_: League (reserved for the NFL itself), lobby
+**League**:
+A private pick'em circle of Players with one leaderboard. Created by an Owner, joined with a Join Code.
+_Avoid_: Group, lobby
+
+**Join Code**:
+The code that lets a User into a League. Issued with the League, revocable and regenerable by the Owner.
+
+**Owner**:
+The User who created a League and controls who else belongs to it.
+_Avoid_: Admin (a platform capability, not a League role), host
+
+**User**:
+A person, recognized by this browser, who joins Leagues and picks in them.
+_Avoid_: Account (no accounts exist yet)
 
 **Player**:
-A person who belongs to a Group and submits Picks for it. One person can play in several Groups.
-_Avoid_: User, member (as a domain noun)
+A User's standing in one League — how a person appears on that League's leaderboard. One person is a Player in every League they join.
+_Avoid_: Member, Participant
+
+**Game**:
+A scheduled matchup of two Teams in one Week, settled by one Game Result.
+
+**Week**:
+A numbered slice of the Season whose Picks share a single Lock.
+_Avoid_: Slate (a week's Games are not a single sitting)
+
+**Season**:
+One NFL year of Games, regular season through the Super Bowl.
 
 **Pick**:
-A player's prediction of the winning team of a single Game. No score is picked. An absent Pick counts as wrong.
+A Player's prediction of the winning team of a single Game. No score is picked.
 _Avoid_: Prediction (reserved for the season-outcome views below)
+
+**Absent Pick**:
+A Game in a Week for which that Player made no Pick. It is not a loss, and it is not counted toward that Player's Record.
 
 **Grade**:
 The assignment of 1 or 0 points to a Pick once its Game's result is known. Season ties on the leaderboard are allowed, not broken.
 _Avoid_: Settle, score (as a verb)
 
 **Lock**:
-The deadline after which no player may change or add picks for games already underway. All picks lock at 10:00 AM Sunday of each NFL week.
+The deadline after which no Player may add or change Picks for that Week's Games, whether or not those Games have kicked off. The Week Lock is one instant for the whole Week, not a per-Game deadline.
 _Avoid_: Freeze, cutoff
 
+**Administrator**:
+A User who can write into Weeks that are already closed — entering or correcting Picks and Game Results for the whole app, not just a League they own.
+
 **Record**:
-A player's correct-graded versus total-graded picks, shown weekly and season-cumulative, with accuracy.
+A Player's correct versus graded Picks, shown weekly and season-cumulative, with accuracy. Absent Picks are excluded, so the leaderboard ranks by points and accuracy reads only over attempted Games.
 _Avoid_: Stats
 
 **Game Result**:
-The actual final score and winning team of a Game, entered or synced after it is played.
+The actual final score and winning team of a Game, entered or synced after it is played. A tied Game has no winning team, counts one-half win and one-half loss for both Teams, and every Pick of it scores 0.
 _Avoid_: Score (ambiguous with projected scores)
 
 **Backfill**:
-Picks entered for weeks already over, recorded as already graded and frozen on entry.
+Picks entered for Weeks already over, recorded as already graded and frozen on entry, as an Administrator act.
 _Avoid_: Import (an implementation detail, not the domain act)
 
 **Projected Standings**:
