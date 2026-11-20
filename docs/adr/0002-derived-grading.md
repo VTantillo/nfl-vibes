@@ -1,6 +1,6 @@
 # Grades derived on read, no grading ledger
 
-Picks and Game Results are the only scorekeeping state we keep: a Grade is computed when a leaderboard, Record, Projected Standings or Playoff Projection is read, by joining a Player's Picks against the winning team of each Game. We chose this over storing a grade row per Pick per Game because corrected results and late-synced scores then re-grade themselves with nothing to repair, it matches the Week freeze (a closed Week cannot hold a stale verdict), and the data volume — at most ~290 Picks per Player per Season, a few thousand rows for a whole League — makes the join trivial.
+Picks and Game Results are the only scorekeeping state we keep: a Grade is computed when a leaderboard, Record, Projected Standings or Playoff Projection is read, by joining a Player's Current Picks against the winning team of each Game. Invalidated Pick revisions remain as history but never enter a Grade. We chose this over storing a grade row per Pick per Game because corrected results and late-synced scores then re-grade themselves with nothing to repair, it matches the Week freeze (a closed Week cannot hold a stale verdict), and the data volume — at most ~290 Current Picks per Player per Season, with retained revisions adding modest history for a friend League — makes the join trivial.
 
 ## Considered Options
 
@@ -11,6 +11,7 @@ Picks and Game Results are the only scorekeeping state we keep: a Grade is compu
 ## Consequences
 
 - The Record denominator is the Games a Player actually picked: an **absent Pick** scores 0 and is excluded from accuracy, so the leaderboard ranks by points, not percentage. Skipping a Week costs the points and nothing else.
+- Only Current Picks (`invalidated_at IS NULL`) enter Record, Projection, and Grade queries. An Invalidated Pick remains visible as history; if it has no replacement, its Game is Absent.
 - A tied Game has no winning team, so every Pick of it scores 0 while still counting as an attempt; Team records carry it as one-half win and one-half loss, held as integers (`wins`, `losses`, `ties`), never a fractional column.
 - Grading cost lands on the read path: any view that answers "who is where" runs the join rather than reading a table, so those queries are where performance work belongs.
-- The Week freeze is an application-layer rule (`now` versus `league.locks_at`), not a database constraint, and an Administrator is allowed past it by design.
+- Week and Bracket freezes are application-layer rules (`now` versus `league.locks_at` or `league.bracket_locks_at`), not database constraints, and an Administrator is allowed past them by design.
