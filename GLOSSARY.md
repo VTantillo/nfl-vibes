@@ -9,11 +9,12 @@ Pick'em for a friend league: everyone predicts NFL game winners each week; the a
 ## Language
 
 **League**:
-A private pick'em circle of Players with one leaderboard. Created by an Owner, joined with a Join Code.
+A private pick'em circle of Players with one leaderboard. Created by an Owner, entered by Invite Link.
 _Avoid_: Group, lobby
 
-**Join Code**:
-The code that lets a User into a League. Issued with the League, revocable and regenerable by the Owner.
+**Invite Link**:
+A per-Player URL issued by the Owner that admits exactly one person — binding the opener's browser to that Player's User — consumed on first open and re-issuable by the Owner.
+_Avoid_: Join Code (retired), invite code, claim
 
 **Owner**:
 The User who created a League and controls who else belongs to it.
