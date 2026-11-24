@@ -58,7 +58,7 @@ The assignment of 1 or 0 points to a Pick once its Game's result is known. Seaso
 _Avoid_: Settle, score (as a verb)
 
 **Lock**:
-The deadline after which no Player may add or change Picks for that Week's Games, whether or not those Games have kicked off. The Week Lock is one instant for the whole Week, not a per-Game deadline.
+The deadline after which no Player may add or change Picks for that Week's Games, whether or not those Games have kicked off. The Week Lock is one instant for the whole Week, not a per-Game deadline. A passed Lock never reopens and is never moved — a missed Pick is made by the Administrator on the Player's behalf, not by extending the Lock.
 _Avoid_: Freeze, cutoff
 
 **Administrator**:
@@ -92,5 +92,5 @@ A Player's postseason Picks — Wild Card through Super Bowl — available right
 _Avoid_: Playoffs (as a noun for the feature)
 
 **Bracket Lock**:
-The scheduled kickoff of the first Wild Card Game, when the real playoff field is set and every Player's entire Bracket closes to additions and changes.
+The scheduled kickoff of the first Wild Card Game, when the real playoff field is set and every Player's entire Bracket closes to additions and changes. Once passed it never reopens, even after a postponement or correction.
 _Avoid_: Round Lock
