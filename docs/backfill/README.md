@@ -5,8 +5,8 @@ Transcribed from VTantillo's hand-tracked notebook per [ticket #8](https://githu
 ## Files
 
 - `season-2026-players.csv` — `display_name,display_order`, one row per Player, in notebook column order. `display_name` is exactly the value used in the picks file's `player` column.
-- `season-2026-weeks-8-11-games.csv` — `week,game,home,away`, all 56 Games of Weeks 8–11, generated from `pkgs/db/src/scripts/seed.ts`. `game` is the Game natural key `<season>:<home_abbr>:<away_abbr>`; Teams are keyed by abbreviation; Weeks by number.
-- `season-2026-picks-weeks-8-11.csv` — `player,week,game,picked`, one row per Pick: 280 rows, 5 Players × 56 Games. The notebook shows no gaps — every Player picked every Game, so there are no Absent Picks in this data.
+- `season-2026-weeks-8-12-games.csv` — `week,game,home,away`, all Games of Weeks 8–11, generated from `pkgs/db/src/scripts/seed.ts`. `game` is the Game natural key `<season>:<home_abbr>:<away_abbr>`; Teams are keyed by abbreviation; Weeks by number.
+- `season-2026-picks-weeks-8-12.csv` — `player,week,game,picked`, one row per Pick: 280 rows, 5 Players × 56 Games. The notebook shows no gaps — every Player picked every Game, so there are no Absent Picks in this data.
 - `season-2026-weeks-8-11-results.csv` — `week,game,winner`, the notebook's Result column, one row per played Game (55 rows). Source material for results sync ([ticket #9](https://github.com/VTantillo/nfl-vibes/issues/9)), not applied data.
 
 ## Rules
@@ -19,4 +19,4 @@ Transcribed from VTantillo's hand-tracked notebook per [ticket #8](https://githu
 
 - Weeks 8–9: Game Results already in `seed.ts`, except `2026:MIN:BUF` (Week 9) — the notebook has it (BUF won) and the results CSV records it.
 - Weeks 10–11: no Game Results in `seed.ts`; the results CSV is the only in-repo record.
-- `2026:WAS:CIN` (Week 11) was unplayed at transcription: Picks are collected, grading waits for its result.
+- `2026:WSH:CIN` (Week 11) was unplayed at transcription: Picks are collected, grading waits for its result.

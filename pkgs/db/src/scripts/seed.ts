@@ -201,11 +201,11 @@ const dbTeams: Record<string, NewRefTeam> = {
     fullName: 'Tennessee Titans',
     abreviation: 'TEN',
   },
-  was: {
+  wsh: {
     id: ulid(),
     name: 'Commanders',
     fullName: 'Washington Commanders',
-    abreviation: 'WAS',
+    abreviation: 'WSH',
   },
 }
 
@@ -272,7 +272,7 @@ const dbDivisionTeams: Array<NewRefDivisionTeam> = [
   // NFC East
   { id: ulid(), divisionId: dbDivisions['nfc-east']!.id, teamId: dbTeams['nyg']!.id },
   { id: ulid(), divisionId: dbDivisions['nfc-east']!.id, teamId: dbTeams['dal']!.id },
-  { id: ulid(), divisionId: dbDivisions['nfc-east']!.id, teamId: dbTeams['was']!.id },
+  { id: ulid(), divisionId: dbDivisions['nfc-east']!.id, teamId: dbTeams['wsh']!.id },
   { id: ulid(), divisionId: dbDivisions['nfc-east']!.id, teamId: dbTeams['phi']!.id },
 
   // NFC North
@@ -392,7 +392,7 @@ const dbGames: Array<NewRefGame> = [
     season: 2026,
     week: 1,
     homeTeamId: dbTeams['phi']!.id,
-    awayTeamId: dbTeams['was']!.id,
+    awayTeamId: dbTeams['wsh']!.id,
   },
   {
     id: ulid(),
@@ -499,7 +499,7 @@ const dbGames: Array<NewRefGame> = [
     season: 2026,
     week: 2,
     homeTeamId: dbTeams['dal']!.id,
-    awayTeamId: dbTeams['was']!.id,
+    awayTeamId: dbTeams['wsh']!.id,
   },
   {
     id: ulid(),
@@ -591,7 +591,7 @@ const dbGames: Array<NewRefGame> = [
     id: ulid(),
     season: 2026,
     week: 3,
-    homeTeamId: dbTeams['was']!.id,
+    homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['sea']!.id,
   },
   {
@@ -649,7 +649,7 @@ const dbGames: Array<NewRefGame> = [
     id: ulid(),
     season: 2026,
     week: 4,
-    homeTeamId: dbTeams['was']!.id,
+    homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['ind']!.id,
   },
   {
@@ -812,7 +812,7 @@ const dbGames: Array<NewRefGame> = [
     id: ulid(),
     season: 2026,
     week: 5,
-    homeTeamId: dbTeams['was']!.id,
+    homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['nyg']!.id,
   },
   {
@@ -955,7 +955,7 @@ const dbGames: Array<NewRefGame> = [
     season: 2026,
     week: 6,
     homeTeamId: dbTeams['sf']!.id,
-    awayTeamId: dbTeams['was']!.id,
+    awayTeamId: dbTeams['wsh']!.id,
   },
 
   // Week 7
@@ -1147,7 +1147,7 @@ const dbGames: Array<NewRefGame> = [
     id: ulid(),
     season: 2026,
     week: 8,
-    homeTeamId: dbTeams['was']!.id,
+    homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['phi']!.id,
   },
   {
@@ -1219,7 +1219,7 @@ const dbGames: Array<NewRefGame> = [
     id: ulid(),
     season: 2026,
     week: 9,
-    homeTeamId: dbTeams['was']!.id,
+    homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['lar']!.id,
   },
   {
@@ -1271,7 +1271,7 @@ const dbGames: Array<NewRefGame> = [
     season: 2026,
     week: 10,
     homeTeamId: dbTeams['nyg']!.id,
-    awayTeamId: dbTeams['was']!.id,
+    awayTeamId: dbTeams['wsh']!.id,
   },
   {
     id: ulid(),
@@ -1454,7 +1454,7 @@ const dbGames: Array<NewRefGame> = [
     id: ulid(),
     season: 2026,
     week: 11,
-    homeTeamId: dbTeams['was']!.id,
+    homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['cin']!.id,
   },
 
@@ -1548,7 +1548,7 @@ const dbGames: Array<NewRefGame> = [
     season: 2026,
     week: 12,
     homeTeamId: dbTeams['ari']!.id,
-    awayTeamId: dbTeams['was']!.id,
+    awayTeamId: dbTeams['wsh']!.id,
   },
   {
     id: ulid(),
@@ -1627,7 +1627,7 @@ const dbGames: Array<NewRefGame> = [
     season: 2026,
     week: 13,
     homeTeamId: dbTeams['ten']!.id,
-    awayTeamId: dbTeams['was']!.id,
+    awayTeamId: dbTeams['wsh']!.id,
   },
   {
     id: ulid(),
@@ -1733,7 +1733,7 @@ const dbGames: Array<NewRefGame> = [
     id: ulid(),
     season: 2026,
     week: 14,
-    homeTeamId: dbTeams['was']!.id,
+    homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['hou']!.id,
   },
   {
@@ -1854,7 +1854,7 @@ const dbGames: Array<NewRefGame> = [
     id: ulid(),
     season: 2026,
     week: 15,
-    homeTeamId: dbTeams['was']!.id,
+    homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['atl']!.id,
   },
   {
@@ -1997,7 +1997,7 @@ const dbGames: Array<NewRefGame> = [
     season: 2026,
     week: 16,
     homeTeamId: dbTeams['min']!.id,
-    awayTeamId: dbTeams['was']!.id,
+    awayTeamId: dbTeams['wsh']!.id,
   },
   {
     id: ulid(),
@@ -2097,7 +2097,7 @@ const dbGames: Array<NewRefGame> = [
     season: 2026,
     week: 17,
     homeTeamId: dbTeams['jax']!.id,
-    awayTeamId: dbTeams['was']!.id,
+    awayTeamId: dbTeams['wsh']!.id,
   },
   {
     id: ulid(),
@@ -2231,7 +2231,7 @@ const dbGames: Array<NewRefGame> = [
     id: ulid(),
     season: 2026,
     week: 18,
-    homeTeamId: dbTeams['was']!.id,
+    homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['dal']!.id,
   },
 ]
@@ -2339,7 +2339,7 @@ const dbGameResults: Array<NewGameResult> = [
   },
   {
     id: ulid(),
-    gameId: getGameId(1, 'was', 'phi'),
+    gameId: getGameId(1, 'wsh', 'phi'),
     winningTeamId: dbTeams['phi']!.id,
     homeScore: 24,
     awayScore: 22,
@@ -2446,7 +2446,7 @@ const dbGameResults: Array<NewGameResult> = [
   },
   {
     id: ulid(),
-    gameId: getGameId(2, 'was', 'dal'),
+    gameId: getGameId(2, 'wsh', 'dal'),
     winningTeamId: dbTeams['dal']!.id,
     homeScore: 37,
     awayScore: 20,
@@ -2539,8 +2539,8 @@ const dbGameResults: Array<NewGameResult> = [
   },
   {
     id: ulid(),
-    gameId: getGameId(3, 'sea', 'was'),
-    winningTeamId: dbTeams['was']!.id,
+    gameId: getGameId(3, 'sea', 'wsh'),
+    winningTeamId: dbTeams['wsh']!.id,
     homeScore: 33,
     awayScore: 31,
   },
@@ -2597,7 +2597,7 @@ const dbGameResults: Array<NewGameResult> = [
   },
   {
     id: ulid(),
-    gameId: getGameId(4, 'ind', 'was'),
+    gameId: getGameId(4, 'ind', 'wsh'),
     winningTeamId: dbTeams['ind']!.id,
     homeScore: 13,
     awayScore: 30,
@@ -2760,7 +2760,7 @@ const dbGameResults: Array<NewGameResult> = [
   },
   {
     id: ulid(),
-    gameId: getGameId(5, 'nyg', 'was'),
+    gameId: getGameId(5, 'nyg', 'wsh'),
     winningTeamId: null,
     homeScore: 27,
     awayScore: 27,
@@ -2902,7 +2902,7 @@ const dbGameResults: Array<NewGameResult> = [
   },
   {
     id: ulid(),
-    gameId: getGameId(6, 'was', 'sf'),
+    gameId: getGameId(6, 'wsh', 'sf'),
     winningTeamId: dbTeams['sf']!.id,
     homeScore: 23,
     awayScore: 17,
@@ -3095,8 +3095,8 @@ const dbGameResults: Array<NewGameResult> = [
   },
   {
     id: ulid(),
-    gameId: getGameId(8, 'phi', 'was'),
-    winningTeamId: dbTeams['was']!.id,
+    gameId: getGameId(8, 'phi', 'wsh'),
+    winningTeamId: dbTeams['wsh']!.id,
     homeScore: 27,
     awayScore: 10,
   },
@@ -3167,7 +3167,7 @@ const dbGameResults: Array<NewGameResult> = [
   },
   {
     id: ulid(),
-    gameId: getGameId(9, 'lar', 'was'),
+    gameId: getGameId(9, 'lar', 'wsh'),
     winningTeamId: dbTeams['lar']!.id,
     homeScore: 13,
     awayScore: 20,
