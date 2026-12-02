@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as PrototypeAdminEditorRouteImport } from './routes/prototype/admin-editor'
+import { Route as PrototypeMembershipScreensRouteImport } from './routes/prototype/membership-screens'
 import { Route as PrototypePhoneScreensRouteImport } from './routes/prototype/phone-screens'
 import { Route as PrototypeWeeklyScreensRouteImport } from './routes/prototype/weekly-screens'
 
@@ -30,6 +31,12 @@ const PrototypeAdminEditorRoute = PrototypeAdminEditorRouteImport.update({
   path: '/prototype/admin-editor',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrototypeMembershipScreensRoute =
+  PrototypeMembershipScreensRouteImport.update({
+    id: '/prototype/membership-screens',
+    path: '/prototype/membership-screens',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PrototypePhoneScreensRoute = PrototypePhoneScreensRouteImport.update({
   id: '/prototype/phone-screens',
   path: '/prototype/phone-screens',
@@ -45,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
+  '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
@@ -52,6 +60,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
+  '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
@@ -60,6 +69,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
+  '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
@@ -69,6 +79,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/prototype/admin-editor'
+    | '/prototype/membership-screens'
     | '/prototype/phone-screens'
     | '/prototype/weekly-screens'
   fileRoutesByTo: FileRoutesByTo
@@ -76,6 +87,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/prototype/admin-editor'
+    | '/prototype/membership-screens'
     | '/prototype/phone-screens'
     | '/prototype/weekly-screens'
   id:
@@ -83,6 +95,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/prototype/admin-editor'
+    | '/prototype/membership-screens'
     | '/prototype/phone-screens'
     | '/prototype/weekly-screens'
   fileRoutesById: FileRoutesById
@@ -91,6 +104,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   PrototypeAdminEditorRoute: typeof PrototypeAdminEditorRoute
+  PrototypeMembershipScreensRoute: typeof PrototypeMembershipScreensRoute
   PrototypePhoneScreensRoute: typeof PrototypePhoneScreensRoute
   PrototypeWeeklyScreensRoute: typeof PrototypeWeeklyScreensRoute
 }
@@ -118,6 +132,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrototypeAdminEditorRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prototype/membership-screens': {
+      id: '/prototype/membership-screens'
+      path: '/prototype/membership-screens'
+      fullPath: '/prototype/membership-screens'
+      preLoaderRoute: typeof PrototypeMembershipScreensRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prototype/phone-screens': {
       id: '/prototype/phone-screens'
       path: '/prototype/phone-screens'
@@ -139,6 +160,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   PrototypeAdminEditorRoute: PrototypeAdminEditorRoute,
+  PrototypeMembershipScreensRoute: PrototypeMembershipScreensRoute,
   PrototypePhoneScreensRoute: PrototypePhoneScreensRoute,
   PrototypeWeeklyScreensRoute: PrototypeWeeklyScreensRoute,
 }

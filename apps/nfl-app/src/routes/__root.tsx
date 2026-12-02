@@ -4,6 +4,7 @@ import {
   HeadContent,
   Scripts,
   Link,
+  useRouterState,
   createRootRouteWithContext,
 } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
@@ -57,21 +58,25 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 
 function RootComponent() {
   useNflDevtoolsBridge()
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const isPrototype = pathname.startsWith('/prototype/')
 
   return (
     <RootDocument>
-      <div className={'flex justify-between border-b px-8 py-2'}>
-        <div className="flex items-center gap-2">
-          <Link to="/" className="[&.active]:font-bold">
-            Home
-          </Link>
-          <Link to="/about" className="[&.active]:font-bold">
-            About
-          </Link>
-        </div>
+      {!isPrototype && (
+        <div className={'flex justify-between border-b px-8 py-2'}>
+          <div className="flex items-center gap-2">
+            <Link to="/" className="[&.active]:font-bold">
+              Home
+            </Link>
+            <Link to="/about" className="[&.active]:font-bold">
+              About
+            </Link>
+          </div>
 
-        <ThemeToggle />
-      </div>
+          <ThemeToggle />
+        </div>
+      )}
       <Outlet />
     </RootDocument>
   )
