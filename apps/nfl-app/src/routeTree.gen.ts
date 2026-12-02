@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as PrototypeAdminEditorRouteImport } from './routes/prototype/admin-editor'
 import { Route as PrototypePhoneScreensRouteImport } from './routes/prototype/phone-screens'
 import { Route as PrototypeWeeklyScreensRouteImport } from './routes/prototype/weekly-screens'
 
@@ -22,6 +23,11 @@ const IndexRoute = IndexRouteImport.update({
 const AboutRoute = AboutRouteImport.update({
   id: '/about',
   path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrototypeAdminEditorRoute = PrototypeAdminEditorRouteImport.update({
+  id: '/prototype/admin-editor',
+  path: '/prototype/admin-editor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrototypePhoneScreensRoute = PrototypePhoneScreensRouteImport.update({
@@ -38,12 +44,14 @@ const PrototypeWeeklyScreensRoute = PrototypeWeeklyScreensRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
@@ -51,19 +59,30 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/about' | '/prototype/phone-screens' | '/prototype/weekly-screens'
+    | '/'
+    | '/about'
+    | '/prototype/admin-editor'
+    | '/prototype/phone-screens'
+    | '/prototype/weekly-screens'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/prototype/phone-screens' | '/prototype/weekly-screens'
+  to:
+    | '/'
+    | '/about'
+    | '/prototype/admin-editor'
+    | '/prototype/phone-screens'
+    | '/prototype/weekly-screens'
   id:
     | '__root__'
     | '/'
     | '/about'
+    | '/prototype/admin-editor'
     | '/prototype/phone-screens'
     | '/prototype/weekly-screens'
   fileRoutesById: FileRoutesById
@@ -71,6 +90,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  PrototypeAdminEditorRoute: typeof PrototypeAdminEditorRoute
   PrototypePhoneScreensRoute: typeof PrototypePhoneScreensRoute
   PrototypeWeeklyScreensRoute: typeof PrototypeWeeklyScreensRoute
 }
@@ -89,6 +109,13 @@ declare module '@tanstack/react-router' {
       path: '/about'
       fullPath: '/about'
       preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prototype/admin-editor': {
+      id: '/prototype/admin-editor'
+      path: '/prototype/admin-editor'
+      fullPath: '/prototype/admin-editor'
+      preLoaderRoute: typeof PrototypeAdminEditorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prototype/phone-screens': {
@@ -111,6 +138,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  PrototypeAdminEditorRoute: PrototypeAdminEditorRoute,
   PrototypePhoneScreensRoute: PrototypePhoneScreensRoute,
   PrototypeWeeklyScreensRoute: PrototypeWeeklyScreensRoute,
 }
