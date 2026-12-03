@@ -15,6 +15,7 @@ import { Route as PrototypeAdminEditorRouteImport } from './routes/prototype/adm
 import { Route as PrototypeBracketCompareRouteImport } from './routes/prototype/bracket-compare'
 import { Route as PrototypeMembershipScreensRouteImport } from './routes/prototype/membership-screens'
 import { Route as PrototypePhoneScreensRouteImport } from './routes/prototype/phone-screens'
+import { Route as PrototypePickHistoryRouteImport } from './routes/prototype/pick-history'
 import { Route as PrototypeWeeklyScreensRouteImport } from './routes/prototype/weekly-screens'
 
 const IndexRoute = IndexRouteImport.update({
@@ -48,6 +49,11 @@ const PrototypePhoneScreensRoute = PrototypePhoneScreensRouteImport.update({
   path: '/prototype/phone-screens',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrototypePickHistoryRoute = PrototypePickHistoryRouteImport.update({
+  id: '/prototype/pick-history',
+  path: '/prototype/pick-history',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrototypeWeeklyScreensRoute = PrototypeWeeklyScreensRouteImport.update({
   id: '/prototype/weekly-screens',
   path: '/prototype/weekly-screens',
@@ -61,6 +67,7 @@ export interface FileRoutesByFullPath {
   '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
   '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
+  '/prototype/pick-history': typeof PrototypePickHistoryRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
 export interface FileRoutesByTo {
@@ -70,6 +77,7 @@ export interface FileRoutesByTo {
   '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
   '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
+  '/prototype/pick-history': typeof PrototypePickHistoryRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
 export interface FileRoutesById {
@@ -80,6 +88,7 @@ export interface FileRoutesById {
   '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
   '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
+  '/prototype/pick-history': typeof PrototypePickHistoryRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
 export interface FileRouteTypes {
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/prototype/bracket-compare'
     | '/prototype/membership-screens'
     | '/prototype/phone-screens'
+    | '/prototype/pick-history'
     | '/prototype/weekly-screens'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/prototype/bracket-compare'
     | '/prototype/membership-screens'
     | '/prototype/phone-screens'
+    | '/prototype/pick-history'
     | '/prototype/weekly-screens'
   id:
     | '__root__'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/prototype/bracket-compare'
     | '/prototype/membership-screens'
     | '/prototype/phone-screens'
+    | '/prototype/pick-history'
     | '/prototype/weekly-screens'
   fileRoutesById: FileRoutesById
 }
@@ -119,6 +131,7 @@ export interface RootRouteChildren {
   PrototypeBracketCompareRoute: typeof PrototypeBracketCompareRoute
   PrototypeMembershipScreensRoute: typeof PrototypeMembershipScreensRoute
   PrototypePhoneScreensRoute: typeof PrototypePhoneScreensRoute
+  PrototypePickHistoryRoute: typeof PrototypePickHistoryRoute
   PrototypeWeeklyScreensRoute: typeof PrototypeWeeklyScreensRoute
 }
 
@@ -166,6 +179,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PrototypePhoneScreensRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prototype/pick-history': {
+      id: '/prototype/pick-history'
+      path: '/prototype/pick-history'
+      fullPath: '/prototype/pick-history'
+      preLoaderRoute: typeof PrototypePickHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/prototype/weekly-screens': {
       id: '/prototype/weekly-screens'
       path: '/prototype/weekly-screens'
@@ -183,6 +203,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrototypeBracketCompareRoute: PrototypeBracketCompareRoute,
   PrototypeMembershipScreensRoute: PrototypeMembershipScreensRoute,
   PrototypePhoneScreensRoute: PrototypePhoneScreensRoute,
+  PrototypePickHistoryRoute: PrototypePickHistoryRoute,
   PrototypeWeeklyScreensRoute: PrototypeWeeklyScreensRoute,
 }
 export const routeTree = rootRouteImport
