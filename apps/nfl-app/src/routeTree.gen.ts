@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as PrototypeAdminEditorRouteImport } from './routes/prototype/admin-editor'
+import { Route as PrototypeBracketCompareRouteImport } from './routes/prototype/bracket-compare'
 import { Route as PrototypeMembershipScreensRouteImport } from './routes/prototype/membership-screens'
 import { Route as PrototypePhoneScreensRouteImport } from './routes/prototype/phone-screens'
 import { Route as PrototypeWeeklyScreensRouteImport } from './routes/prototype/weekly-screens'
@@ -29,6 +30,11 @@ const AboutRoute = AboutRouteImport.update({
 const PrototypeAdminEditorRoute = PrototypeAdminEditorRouteImport.update({
   id: '/prototype/admin-editor',
   path: '/prototype/admin-editor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrototypeBracketCompareRoute = PrototypeBracketCompareRouteImport.update({
+  id: '/prototype/bracket-compare',
+  path: '/prototype/bracket-compare',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrototypeMembershipScreensRoute =
@@ -52,6 +58,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
+  '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
   '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
@@ -60,6 +67,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
+  '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
   '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
@@ -69,6 +77,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
+  '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
   '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
   '/prototype/phone-screens': typeof PrototypePhoneScreensRoute
   '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
@@ -79,6 +88,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/prototype/admin-editor'
+    | '/prototype/bracket-compare'
     | '/prototype/membership-screens'
     | '/prototype/phone-screens'
     | '/prototype/weekly-screens'
@@ -87,6 +97,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/prototype/admin-editor'
+    | '/prototype/bracket-compare'
     | '/prototype/membership-screens'
     | '/prototype/phone-screens'
     | '/prototype/weekly-screens'
@@ -95,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/prototype/admin-editor'
+    | '/prototype/bracket-compare'
     | '/prototype/membership-screens'
     | '/prototype/phone-screens'
     | '/prototype/weekly-screens'
@@ -104,6 +116,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   PrototypeAdminEditorRoute: typeof PrototypeAdminEditorRoute
+  PrototypeBracketCompareRoute: typeof PrototypeBracketCompareRoute
   PrototypeMembershipScreensRoute: typeof PrototypeMembershipScreensRoute
   PrototypePhoneScreensRoute: typeof PrototypePhoneScreensRoute
   PrototypeWeeklyScreensRoute: typeof PrototypeWeeklyScreensRoute
@@ -130,6 +143,13 @@ declare module '@tanstack/react-router' {
       path: '/prototype/admin-editor'
       fullPath: '/prototype/admin-editor'
       preLoaderRoute: typeof PrototypeAdminEditorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/prototype/bracket-compare': {
+      id: '/prototype/bracket-compare'
+      path: '/prototype/bracket-compare'
+      fullPath: '/prototype/bracket-compare'
+      preLoaderRoute: typeof PrototypeBracketCompareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prototype/membership-screens': {
@@ -160,6 +180,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   PrototypeAdminEditorRoute: PrototypeAdminEditorRoute,
+  PrototypeBracketCompareRoute: PrototypeBracketCompareRoute,
   PrototypeMembershipScreensRoute: PrototypeMembershipScreensRoute,
   PrototypePhoneScreensRoute: PrototypePhoneScreensRoute,
   PrototypeWeeklyScreensRoute: PrototypeWeeklyScreensRoute,
