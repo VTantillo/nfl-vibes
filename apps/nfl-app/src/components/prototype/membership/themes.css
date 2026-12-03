@@ -1,0 +1,167 @@
+/* PROTOTYPE (throwaway) — Option D synthesizes A's layout with C's visual
+   language. Option C also gets a dark treatment. Scoped to this prototype. */
+.membership-synthesis {
+  --background: #f5f5f4;
+  --foreground: #0c0a09;
+  --card: #f5f5f4;
+  --card-foreground: #0c0a09;
+  --popover: #f5f5f4;
+  --popover-foreground: #0c0a09;
+  --muted: #e7e5e4;
+  --muted-foreground: #57534e;
+  --accent: #e7e5e4;
+  --accent-foreground: #0c0a09;
+  --border: #d6d3d1;
+  --input: #a8a29e;
+  --primary: #0c0a09;
+  --primary-foreground: #fafaf9;
+  --radius: 0rem;
+  --syn-ink: #0c0a09;
+  --syn-bg: #fafaf9;
+  --syn-accent: #ea580c;
+  --syn-on-accent: #ffffff;
+  --syn-soft: #ffedd5;
+  min-height: calc(100vh - 9rem);
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dark .membership-synthesis {
+  --background: #0c0a09;
+  --foreground: #fafaf9;
+  --card: #1c1917;
+  --card-foreground: #fafaf9;
+  --popover: #1c1917;
+  --popover-foreground: #fafaf9;
+  --muted: #292524;
+  --muted-foreground: #a8a29e;
+  --accent: #292524;
+  --accent-foreground: #fafaf9;
+  --border: #44403c;
+  --input: #57534e;
+  --primary: #fafaf9;
+  --primary-foreground: #0c0a09;
+  --syn-ink: #fafaf9;
+  --syn-bg: #0c0a09;
+  --syn-accent: #fb923c;
+  --syn-on-accent: #0c0a09;
+  --syn-soft: #431407;
+}
+
+.membership-synthesis .font-heading {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+
+.membership-synthesis .uppercase {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.membership-synthesis .shadow-sm {
+  box-shadow: none;
+}
+
+.membership-synthesis :is(.bg-emerald-700) {
+  background-color: var(--syn-ink);
+  color: var(--syn-bg);
+}
+
+.membership-synthesis :is(.hover\:bg-emerald-800):hover {
+  background-color: var(--syn-accent);
+  color: var(--syn-on-accent);
+}
+
+.membership-synthesis :is(.bg-emerald-50, .bg-emerald-100) {
+  background-color: var(--syn-soft);
+}
+
+.membership-synthesis
+  :is(
+    .text-emerald-700,
+    .text-emerald-800,
+    .dark\:text-emerald-400,
+    .hover\:text-emerald-700,
+    .hover\:text-emerald-800,
+    .dark\:hover\:text-emerald-400,
+    .group-hover\:text-emerald-700
+  ) {
+  color: var(--syn-accent);
+}
+
+.membership-synthesis
+  :is(.border-emerald-700, .hover\:border-emerald-700, .focus\:border-emerald-700) {
+  border-color: var(--syn-accent);
+}
+
+/* Original Option C: the same stone/orange system after the prototype toggle. */
+.dark .membership-utility .bg-stone-100 {
+  background-color: #0c0a09;
+}
+
+.dark .membership-utility .text-stone-950 {
+  color: #f5f5f4;
+}
+
+.dark .membership-utility .bg-stone-950 {
+  background-color: #f5f5f4;
+}
+
+.dark .membership-utility .bg-stone-950.text-white {
+  color: #0c0a09;
+}
+
+.dark .membership-utility header.bg-stone-950,
+.dark .membership-utility header .bg-stone-950 {
+  background-color: #0c0a09;
+  color: #f5f5f4;
+}
+
+.dark .membership-utility .border-stone-950 {
+  border-color: #f5f5f4;
+}
+
+.dark .membership-utility .border-stone-300,
+.dark .membership-utility .border-stone-200,
+.dark .membership-utility .border-stone-700 {
+  border-color: #44403c;
+}
+
+.dark .membership-utility .border-stone-400 {
+  border-color: #57534e;
+}
+
+.dark .membership-utility :is(.text-stone-500, .text-stone-600) {
+  color: #a8a29e;
+}
+
+.dark .membership-utility .bg-white {
+  background-color: #1c1917;
+  color: #f5f5f4;
+}
+
+.dark .membership-utility :is(.text-orange-600, .text-orange-700) {
+  color: #fb923c;
+}
+
+.dark .membership-utility .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+.dark .membership-utility .text-amber-800 {
+  color: #fbbf24;
+}
+
+.dark .membership-utility .hover\:bg-stone-200:hover {
+  background-color: #292524;
+}
+
+.dark .membership-utility .bg-red-50 {
+  background-color: #450a0a;
+  color: #fecaca;
+}
+
+.dark .membership-utility :is(.text-red-900, .text-red-950) {
+  color: #fecaca;
+}
