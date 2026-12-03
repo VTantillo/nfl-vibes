@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
+import { Route as PrototypeWeeklyScreensRouteImport } from './routes/prototype/weekly-screens'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const AboutRoute = AboutRouteImport.update({
   path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrototypeWeeklyScreensRoute = PrototypeWeeklyScreensRouteImport.update({
+  id: '/prototype/weekly-screens',
+  path: '/prototype/weekly-screens',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
+  '/prototype/weekly-screens': typeof PrototypeWeeklyScreensRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about'
+  fullPaths: '/' | '/about' | '/prototype/weekly-screens'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about'
-  id: '__root__' | '/' | '/about'
+  to: '/' | '/about' | '/prototype/weekly-screens'
+  id: '__root__' | '/' | '/about' | '/prototype/weekly-screens'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
+  PrototypeWeeklyScreensRoute: typeof PrototypeWeeklyScreensRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prototype/weekly-screens': {
+      id: '/prototype/weekly-screens'
+      path: '/prototype/weekly-screens'
+      fullPath: '/prototype/weekly-screens'
+      preLoaderRoute: typeof PrototypeWeeklyScreensRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
+  PrototypeWeeklyScreensRoute: PrototypeWeeklyScreensRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
