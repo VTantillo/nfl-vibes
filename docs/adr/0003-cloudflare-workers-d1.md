@@ -1,4 +1,10 @@
+---
+status: superseded by ADR-0004
+---
+
 # Hosting on Cloudflare Workers with D1
+
+> **Superseded by [ADR 0004 (Hosting on Vercel with Turso Cloud)](./0004-vercel-turso.md)** following the Dec 3, 2026 revisit of [Settle hosting, identity, and runtime shape](https://github.com/VTantillo/nfl-vibes/issues/10). Retained for historical context.
 
 The wayfinder ticket *Settle hosting, identity, and runtime shape* chose the app's home: **Cloudflare Workers with D1**, via the official TanStack-Start-on-Cloudflare path (`@cloudflare/vite-plugin` + `wrangler.jsonc`, compat date ≥ 2026-12-01). workerd becomes the app runtime in dev and prod alike — dev keeps a local sqlite file through wrangler's local D1 — while SQLite-the-dialect, the natural-keyed schema, and every domain decision stand: ADR 0001's *no-server-to-run* rationale is superseded, not the technology. The rewrite the platform demands is paid once, at launch: the domain app is greenfield, so `schema.ts`, `seed.ts`, `reset.ts` and the queries are written D1-shaped instead of file-shaped-then-ported.
 
