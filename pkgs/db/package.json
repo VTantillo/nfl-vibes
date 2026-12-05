@@ -9,11 +9,14 @@
     "db:drop": "drizzle-kit drop",
     "db:reset": "bun src/scripts/reset.ts",
     "db:seed": "bun src/scripts/seed.ts",
+    "db:picks": "bun src/scripts/seedPicks.ts",
+    "db:results": "bun src/scripts/seedResults.ts",
     "typecheck": "bun check"
   },
   "dependencies": {
-    "dotenv": "^18.0.9",
-    "drizzle-orm": "^1.0.0-rc.5",
+    "@libsql/client": "^0.18.0",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^1.0.0-rc.6",
     "ulid": "^3.0.2"
   },
   "devDependencies": {

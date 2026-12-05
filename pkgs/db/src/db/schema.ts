@@ -1,20 +1,18 @@
 import { sql } from 'drizzle-orm'
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core'
 
-const timestamps = {
-  createdAt: integer('created_at', { mode: 'timestamp' })
-    .default(sql`(unixepoch())`)
-    .notNull(),
-  updatedAt: integer('updated_at', { mode: 'timestamp' }),
-  // deletedAt: integer('deleted_at', { mode: 'timestamp' }),
-}
+// const timestamps = {
+//   createdAt: integer('created_at', { mode: 'timestamp' })
+//     .default(sql`(unixepoch())`)
+//     .notNull(),
+//   updatedAt: integer('updated_at', { mode: 'timestamp' }),
+//   // deletedAt: integer('deleted_at', { mode: 'timestamp' }),
+// }
 
 export const dbRefTeam = sqliteTable('ref_team', {
   id: text('id').primaryKey().notNull(),
-  name: text('name').notNull(),
-  fullName: text('short_name').notNull(),
-  abreviation: text('abreviation').notNull(),
-  ...timestamps,
+  name: text('short_name').notNull(),
+  fullName: text('name').notNull(),
 })
 export type RefTeam = typeof dbRefTeam.$inferSelect
 export type NewRefTeam = typeof dbRefTeam.$inferInsert
@@ -22,7 +20,7 @@ export type NewRefTeam = typeof dbRefTeam.$inferInsert
 export const dbRefDivision = sqliteTable('ref_division', {
   id: text('id').primaryKey().notNull(),
   name: text('name').notNull(),
-  ...timestamps,
+  conference: text('conference').notNull(),
 })
 export type RefDivision = typeof dbRefDivision.$inferSelect
 export type NewRefDivision = typeof dbRefDivision.$inferInsert
@@ -46,24 +44,20 @@ export type NewRefDivisionTeam = typeof dbRefDivisionTeam.$inferInsert
 export const dbRefGame = sqliteTable('ref_game', {
   id: text('id').primaryKey().notNull(),
   season: integer('season').notNull(),
-  week: integer('week').notNull(),
-  homeTeamId: text('home_team_id')
-    .references(() => dbRefTeam.id, {
-      onDelete: 'cascade',
-    })
-    .notNull(),
-  awayTeamId: text('away_team_id')
-    .references(() => dbRefTeam.id, {
-      onDelete: 'cascade',
-    })
-    .notNull(),
+  week: integer('week'),
+  homeTeamId: text('home_team_id').references(() => dbRefTeam.id, {
+    onDelete: 'cascade',
+  }),
+  awayTeamId: text('away_team_id').references(() => dbRefTeam.id, {
+    onDelete: 'cascade',
+  }),
 })
 export type RefGame = typeof dbRefGame.$inferSelect
 export type NewRefGame = typeof dbRefGame.$inferInsert
 
 export const dbGameResult = sqliteTable('game_result', {
-  id: text('id').primaryKey().notNull(),
-  gameId: text('game_id')
+  id: text('id')
+    .primaryKey()
     .references(() => dbRefGame.id, {
       onDelete: 'cascade',
     })
@@ -73,6 +67,58 @@ export const dbGameResult = sqliteTable('game_result', {
   }),
   homeScore: integer('home_score').notNull(),
   awayScore: integer('away_score').notNull(),
+  resultStatus: text('result_status').notNull(),
 })
 export type GameResult = typeof dbGameResult.$inferSelect
 export type NewGameResult = typeof dbGameResult.$inferInsert
+
+export const dbLeague = sqliteTable('league', {
+  id: text('id').primaryKey().notNull(),
+  name: text('name').notNull(),
+})
+export type League = typeof dbLeague.$inferSelect
+export type NewLeague = typeof dbLeague.$inferInsert
+
+export const dbPlayer = sqliteTable('player', {
+  id: text('id').primaryKey().notNull(),
+  name: text('name').notNull(),
+  leagueId: text('league_id')
+    .references(() => dbLeague.id, {
+      onDelete: 'cascade',
+    })
+    .notNull(),
+})
+export type Player = typeof dbPlayer.$inferSelect
+export type NewPlayer = typeof dbPlayer.$inferInsert
+
+export const dbPick = sqliteTable('pick', {
+  id: text('id').primaryKey().notNull(),
+  playerId: text('player_id')
+    .references(() => dbPlayer.id, {
+      onDelete: 'cascade',
+    })
+    .notNull(),
+  gameId: text('game_id')
+    .references(() => dbRefGame.id, {
+      onDelete: 'cascade',
+    })
+    .notNull(),
+  teamId: text('team_id')
+    .references(() => dbRefTeam.id, {
+      onDelete: 'cascade',
+    })
+    .notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .default(sql`(unixepoch())`)
+    .notNull(),
+  invalidatedAt: integer('invalidated_at', { mode: 'timestamp' }),
+  invalidatedReason: text('invalidated_reason'),
+})
+export type Pick = typeof dbPick.$inferSelect
+export type NewPick = typeof dbPick.$inferInsert
+
+export const invalidation_reasons = [
+  'player_changed_pick',
+  'projected_matchup_changed',
+  'admin_changed_pick',
+]

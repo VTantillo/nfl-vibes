@@ -1,11 +1,10 @@
 import { db } from '../db/client'
-
 import { dbRefDivision, dbRefTeam } from '../db/schema'
 
-function main() {
+async function main() {
   console.log('Resetting the DB')
   try {
-    db.transaction((tx) => {
+    await db.transaction(async (tx) => {
       tx.delete(dbRefDivision).run()
       tx.delete(dbRefTeam).run()
     })
