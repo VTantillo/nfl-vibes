@@ -1,13 +1,22 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { useNflDevtoolsSchedule } from '@/components/devtools/use-nfl-devtools'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+
+
 import { db } from '@/lib/db'
-import getScores from '@/lib/queries/get-week-scores.sql'
+import getGames from '@/lib/queries/get-scores.sql'
 
 const getSchedule = createServerFn({ method: 'GET' }).handler(async () => {
-  const scores = await getScores.run(db)
-  return scores
+  const games = await getGames.run(db)
+  return games
 })
 
 export const Route = createFileRoute('/')({
@@ -16,33 +25,32 @@ export const Route = createFileRoute('/')({
 })
 
 function Index() {
-  const weeks = Route.useLoaderData()
-  useNflDevtoolsSchedule(weeks)
+  const games = Route.useLoaderData()
 
   return (
     <div className="p-2">
-      <h1>Scores</h1>
+      <h1>Games</h1>
       <div>
-        {weeks.map((w) => (
-          <div key={w.week} className="space-y-3">
-            <h2>Week {w.week}</h2>
-            <div className="grid grid-cols-8 gap-3">
-              {w.games.map((g) => (
-                <div key={g.gameId} className="flex">
-                  <div>
-                    <p>{g.homeTeam}</p>
-                    <p>{g.homeScore}</p>
-                  </div>
-                  <p>vs</p>
-                  <div>
-                    <p>{g.awayTeam}</p>
-                    <p>{g.awayScore}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Week</TableHead>
+              <TableHead>Away</TableHead>
+              <TableHead>Score</TableHead>
+              <TableHead>Home</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {games.map((game) => (
+              <TableRow key={game.id}>
+                <TableCell >{game.week}</TableCell>
+                <TableCell>{game.away_team}</TableCell>
+                <TableCell>{game.away_score} - {game.home_score}</TableCell>
+                <TableCell >{game.home_team}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     </div>
   )

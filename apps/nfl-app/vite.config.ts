@@ -4,7 +4,7 @@ import { devtools } from '@tanstack/devtools-vite'
 import { tanstackStart } from '@tanstack/react-start/plugin/vite'
 import react, { reactCompilerPreset } from '@vitejs/plugin-react'
 import motherload from 'motherload/vite'
-import { nitro } from 'nitro/vite'
+// import { nitro } from 'nitro/vite'
 import reylo from 'reylo/vite'
 import { defineConfig } from 'vite'
 
@@ -16,12 +16,12 @@ export default defineConfig({
     tsconfigPaths: true,
   },
   plugins: [
+    tanstackStart(),
     devtools({
       injectSource: { enabled: true },
       consolePiping: { enabled: true },
     }),
-    tanstackStart(),
-    nitro(),
+    // nitro(),
     react(),
     reylo(),
     motherload(),

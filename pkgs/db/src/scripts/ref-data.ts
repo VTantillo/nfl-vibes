@@ -1,17 +1,6 @@
 import { ulid } from 'ulid'
 
-import {
-  dbRefDivision,
-  dbRefTeam,
-  dbRefDivisionTeam,
-  type NewRefTeam,
-  type NewRefDivisionTeam,
-  type NewRefDivision,
-  type NewRefGame,
-  dbRefGame,
-  type NewGameResult,
-  dbGameResult,
-} from '../db/schema'
+import { type NewRefTeam, type NewRefDivisionTeam, type NewRefDivision } from '../db/schema'
 
 export const dbTeams: Record<string, NewRefTeam> = {
   ari: {
@@ -20,8 +9,8 @@ export const dbTeams: Record<string, NewRefTeam> = {
     id: 'ARI',
   },
   atl: {
-    name: 'Atlanta Falcons',
-    fullName: 'Falcons',
+    name: 'Falcons',
+    fullName: 'Atlanta Falcons',
     id: 'ATL',
   },
   bal: {
