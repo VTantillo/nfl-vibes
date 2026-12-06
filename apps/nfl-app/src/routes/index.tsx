@@ -1,48 +1,57 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
 
-import { useNflDevtoolsSchedule } from '@/components/devtools/use-nfl-devtools'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { db } from '@/lib/db'
-import getScores from '@/lib/queries/get-week-scores.sql'
+import getStandings from '@/lib/queries/get-division-standings.sql'
 
-const getSchedule = createServerFn({ method: 'GET' }).handler(async () => {
-  const scores = await getScores.run(db)
-  return scores
+const getDivStandings = createServerFn({ method: 'GET' }).handler(async () => {
+  return await getStandings.run(db)
 })
 
 export const Route = createFileRoute('/')({
   component: Index,
-  loader: async () => await getSchedule(),
+  loader: async () => await getDivStandings(),
 })
 
 function Index() {
-  const weeks = Route.useLoaderData()
-  useNflDevtoolsSchedule(weeks)
+  const standings = Route.useLoaderData()
 
   return (
     <div className="p-2">
-      <h1>Scores</h1>
+      <h1>Games</h1>
       <div>
-        {weeks.map((w) => (
-          <div key={w.week} className="space-y-3">
-            <h2>Week {w.week}</h2>
-            <div className="grid grid-cols-8 gap-3">
-              {w.games.map((g) => (
-                <div key={g.gameId} className="flex">
-                  <div>
-                    <p>{g.homeTeam}</p>
-                    <p>{g.homeScore}</p>
-                  </div>
-                  <p>vs</p>
-                  <div>
-                    <p>{g.awayTeam}</p>
-                    <p>{g.awayScore}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ))}
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Division</TableHead>
+              <TableHead>Team</TableHead>
+              <TableHead>Wins</TableHead>
+              <TableHead>Losses</TableHead>
+              <TableHead>Ties</TableHead>
+              <TableHead>Win %</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {standings.map((s) => (
+              <TableRow key={s.team_id}>
+                <TableCell>{s.division_name}</TableCell>
+                <TableCell>{s.team_name}</TableCell>
+                <TableCell>{s.wins}</TableCell>
+                <TableCell>{s.losses}</TableCell>
+                <TableCell>{s.ties}</TableCell>
+                <TableCell>{s.win_percentage}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
     </div>
   )

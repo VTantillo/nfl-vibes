@@ -1,2 +1,9 @@
-export { db, sqlite } from './db/client'
-export * from './db/schema'
+import 'dotenv/config'
+import { drizzle } from 'drizzle-orm/libsql'
+
+export const db = drizzle({
+  connection: {
+    url: process.env.TURSO_DATABASE_URL!,
+    authToken: process.env.TURSO_AUTH_TOKEN!,
+  },
+})
