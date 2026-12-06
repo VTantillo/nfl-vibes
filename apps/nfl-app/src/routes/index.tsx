@@ -8,24 +8,21 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table"
-
-
+} from '@/components/ui/table'
 import { db } from '@/lib/db'
-import getGames from '@/lib/queries/get-scores.sql'
+import getStandings from '@/lib/queries/get-division-standings.sql'
 
-const getSchedule = createServerFn({ method: 'GET' }).handler(async () => {
-  const games = await getGames.run(db)
-  return games
+const getDivStandings = createServerFn({ method: 'GET' }).handler(async () => {
+  return await getStandings.run(db)
 })
 
 export const Route = createFileRoute('/')({
   component: Index,
-  loader: async () => await getSchedule(),
+  loader: async () => await getDivStandings(),
 })
 
 function Index() {
-  const games = Route.useLoaderData()
+  const standings = Route.useLoaderData()
 
   return (
     <div className="p-2">
@@ -34,19 +31,23 @@ function Index() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Week</TableHead>
-              <TableHead>Away</TableHead>
-              <TableHead>Score</TableHead>
-              <TableHead>Home</TableHead>
+              <TableHead>Division</TableHead>
+              <TableHead>Team</TableHead>
+              <TableHead>Wins</TableHead>
+              <TableHead>Losses</TableHead>
+              <TableHead>Ties</TableHead>
+              <TableHead>Win %</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {games.map((game) => (
-              <TableRow key={game.id}>
-                <TableCell >{game.week}</TableCell>
-                <TableCell>{game.away_team}</TableCell>
-                <TableCell>{game.away_score} - {game.home_score}</TableCell>
-                <TableCell >{game.home_team}</TableCell>
+            {standings.map((s) => (
+              <TableRow key={s.team_id}>
+                <TableCell>{s.division_name}</TableCell>
+                <TableCell>{s.team_name}</TableCell>
+                <TableCell>{s.wins}</TableCell>
+                <TableCell>{s.losses}</TableCell>
+                <TableCell>{s.ties}</TableCell>
+                <TableCell>{s.win_percentage}</TableCell>
               </TableRow>
             ))}
           </TableBody>
