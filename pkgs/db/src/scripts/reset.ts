@@ -1,5 +1,5 @@
 import { db } from '../db/client'
-import { dbRefDivision, dbRefTeam } from '../db/schema'
+import { dbLeague, dbPlayer, dbRefDivision, dbRefGame, dbRefTeam } from '../db/schema'
 
 async function main() {
   console.log('Resetting the DB')
@@ -7,6 +7,9 @@ async function main() {
     await db.transaction(async (tx) => {
       tx.delete(dbRefDivision).run()
       tx.delete(dbRefTeam).run()
+      tx.delete(dbRefGame).run()
+      tx.delete(dbLeague).run()
+      tx.delete(dbPlayer).run()
     })
 
     console.log('DB has been reset')
