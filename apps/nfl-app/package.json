@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "start": "node .output/server/index.mjs",
     "check": "tsc --project tsconfig.app.json --watch --runExternalCode",
     "lint": "oxlint",
     "fmt": "oxfmt",
