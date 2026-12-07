@@ -1131,8 +1131,80 @@ export const gameResults = [
   {
     id: getGameId(13, 'kc', 'lar'),
     winningTeamId: dbTeams['kc']!.id,
+    awayScore: 16,
     homeScore: 10,
+  },
+  {
+    id: getGameId(13, 'det', 'at'),
+    winningTeamId: dbTeams['det']!.id,
+    awayScore: 20,
+    homeScore: 12,
+  },
+  {
+    id: getGameId(13, 'jax', 'chi'),
+    winningTeamId: dbTeams['hi']!.id,
+    awayScore: 9,
+    homeScore: 27,
+  },
+  {
+    id: getGameId(13, 'cin', 'cle'),
+    winningTeamId: dbTeams['cle']!.id,
+    awayScore: 10,
+    homeScore: 27,
+  },
+  {
+    id: getGameId(13, 'gb', 'no'),
+    winningTeamId: dbTeams['gb']!.id,
+    awayScore: 33,
+    homeScore: 20,
+  },
+  {
+    id: getGameId(13, 'sf', 'nyg'),
+    winningTeamId: dbTeams['sf']!.id,
+    awayScore: 33,
+    homeScore: 23,
+  },
+  {
+    id: getGameId(13, 'lac', 'tb'),
+    winningTeamId: dbTeams['tb']!.id,
+    awayScore: 12,
+    homeScore: 20,
+  },
+  {
+    id: getGameId(13, 'wsh', 'ten'),
+    winningTeamId: dbTeams['ten']!.id,
+    awayScore: 20,
+    homeScore: 27,
+  },
+  {
+    id: getGameId(13, 'mia', 'den'),
+    winningTeamId: dbTeams['den']!.id,
+    awayScore: 10,
+    homeScore: 41,
+  },
+  {
+    id: getGameId(13, 'phi', 'ari'),
+    winningTeamId: dbTeams['ari']!.id,
+    awayScore: 38,
+    homeScore: 39,
+  },
+  {
+    id: getGameId(13, 'car', 'min'),
+    winningTeamId: dbTeams['min']!.id,
     awayScore: 17,
+    homeScore: 30,
+  },
+  {
+    id: getGameId(13, 'buf', 'ne'),
+    winningTeamId: dbTeams['ne']!.id,
+    awayScore: 24,
+    homeScore: 26,
+  },
+  {
+    id: getGameId(13, 'hou', 'pit'),
+    winningTeamId: dbTeams['pit']!.id,
+    awayScore: 10,
+    homeScore: 13,
   },
 ]
 
