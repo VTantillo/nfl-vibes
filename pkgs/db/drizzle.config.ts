@@ -6,7 +6,7 @@ export default defineConfig({
   schema: './src/db/schema.ts',
   dialect: 'sqlite',
   dbCredentials: {
-    url: 'file:../../apps/nfl-app/nfl.db',
+    url: process.env.DATABASE_URL!,
   },
 
   // dialect: 'turso',
