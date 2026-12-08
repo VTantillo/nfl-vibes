@@ -6,11 +6,16 @@
   "scripts": {
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
+    "db:push:prod": "bun --env-file=.env.turso x drizzle-kit push",
     "db:drop": "drizzle-kit drop",
     "db:reset": "bun src/scripts/reset.ts",
+    "db:reset:prod": "bun --env-file=.env.turso src/scripts/reset.ts",
     "db:seed": "bun src/scripts/seed.ts",
+    "db:seed:prod": "bun --env-file=.env.turso src/scripts/seed.ts",
     "db:picks": "bun src/scripts/seedPicks.ts",
+    "db:picks:prod": "bun --env-file=.env.turso src/scripts/seedPicks.ts",
     "db:results": "bun src/scripts/seedResults.ts",
+    "db:results:prod": "bun --env-file=.env.turso src/scripts/seedResults.ts",
     "typecheck": "bun check"
   },
   "dependencies": {
