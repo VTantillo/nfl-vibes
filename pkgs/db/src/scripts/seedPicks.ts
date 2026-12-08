@@ -7,6 +7,7 @@ async function main() {
     const picks = makePickRows()
 
     await db.transaction(async (tx) => {
+      await tx.delete(dbPick).run()
       await tx.insert(dbPick).values(picks).run()
     })
 

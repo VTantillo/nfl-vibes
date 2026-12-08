@@ -5,6 +5,7 @@ import { dbGameResults } from './results'
 async function main() {
   try {
     await db.transaction(async (tx) => {
+      await tx.delete(dbGameResult).run()
       await tx.insert(dbGameResult).values(dbGameResults).run()
     })
 

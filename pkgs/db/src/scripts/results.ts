@@ -10,24 +10,6 @@ const getGameId = (week: number, awayTeam: keyof typeof dbTeams, homeTeam: keyof
       game.homeTeamId === dbTeams[homeTeam]!.id,
   )!.id
 
-// The backfill notebook records only the winner, not the score. These rows use
-// a 1–0 placeholder so the winner is preserved until real scores are synced.
-const getWinnerOnlyResult = (
-  week: number,
-  awayTeam: keyof typeof dbTeams,
-  homeTeam: keyof typeof dbTeams,
-  winner: keyof typeof dbTeams,
-) => {
-  const winningTeamId = dbTeams[winner]!.id
-
-  return {
-    id: getGameId(week, awayTeam, homeTeam),
-    winningTeamId,
-    homeScore: winningTeamId === dbTeams[homeTeam]!.id ? 1 : 0,
-    awayScore: winningTeamId === dbTeams[awayTeam]!.id ? 1 : 0,
-  }
-}
-
 export const gameResults = [
   // Week 1
   {
@@ -1135,14 +1117,14 @@ export const gameResults = [
     homeScore: 10,
   },
   {
-    id: getGameId(13, 'det', 'at'),
+    id: getGameId(13, 'det', 'atl'),
     winningTeamId: dbTeams['det']!.id,
     awayScore: 20,
     homeScore: 12,
   },
   {
     id: getGameId(13, 'jax', 'chi'),
-    winningTeamId: dbTeams['hi']!.id,
+    winningTeamId: dbTeams['chi']!.id,
     awayScore: 9,
     homeScore: 27,
   },
@@ -1205,6 +1187,12 @@ export const gameResults = [
     winningTeamId: dbTeams['pit']!.id,
     awayScore: 10,
     homeScore: 13,
+  },
+  {
+    id: getGameId(13, 'dal', 'sea'),
+    winningTeamId: dbTeams['sea']!.id,
+    awayScore: 10,
+    homeScore: 36,
   },
 ]
 
