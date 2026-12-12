@@ -11,6 +11,11 @@ import {
 } from '@/components/ui/table'
 import { db } from '@/lib/db'
 import getStandings from '@/lib/queries/get-division-standings.sql'
+import getGameCatalog from '@/lib/queries/get-game-catalog.sql'
+
+const getCatalog = createServerFn({ method: 'GET' }).handler(async () => {
+  return await getGameCatalog.run(db)
+})
 
 const getDivStandings = createServerFn({ method: 'GET' }).handler(async () => {
   return await getStandings.run(db)
@@ -18,11 +23,14 @@ const getDivStandings = createServerFn({ method: 'GET' }).handler(async () => {
 
 export const Route = createFileRoute('/')({
   component: Index,
-  loader: async () => await getDivStandings(),
+  loader: async () => {
+    const [standings, catalog] = await Promise.all([getDivStandings(), getCatalog()])
+    return { standings, catalog }
+  },
 })
 
 function Index() {
-  const standings = Route.useLoaderData()
+  const { standings, catalog } = Route.useLoaderData()
 
   return (
     <div className="p-2">
@@ -53,6 +61,32 @@ function Index() {
           </TableBody>
         </Table>
       </div>
+
+      <h2 className="mt-8">Game catalog</h2>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Week</TableHead>
+            <TableHead>Away</TableHead>
+            <TableHead>Home</TableHead>
+            <TableHead>Result</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {catalog.map((game) => (
+            <TableRow key={game.game_id}>
+              <TableCell>{game.week !== null ? `Week ${game.week}` : game.game_id}</TableCell>
+              <TableCell>{game.away_name ?? 'TBD'}</TableCell>
+              <TableCell>{game.home_name ?? 'TBD'}</TableCell>
+              <TableCell>
+                {game.result_status === null
+                  ? '—'
+                  : `${game.home_score}-${game.away_score} · ${game.winning_name ?? 'TIE'}`}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   )
 }
