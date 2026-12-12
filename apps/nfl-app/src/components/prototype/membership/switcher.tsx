@@ -53,7 +53,7 @@ export function PrototypeSwitcher({
 
   const variant = VARIANTS.find((item) => item.key === current) ?? VARIANTS[0]
   return (
-    <div className="fixed bottom-3 left-1/2 z-[90] -translate-x-1/2">
+    <div className="fixed bottom-3 left-1/2 z-90 -translate-x-1/2">
       <div className="flex items-center gap-1 rounded-full border border-dashed border-white/30 bg-black/90 px-2 py-1.5 text-sm font-medium text-white shadow-2xl backdrop-blur">
         <button
           type="button"

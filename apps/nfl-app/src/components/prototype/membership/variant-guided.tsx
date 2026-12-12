@@ -560,7 +560,7 @@ function GuidedSettings(props: VariantProps) {
       </main>
       {remove && (
         <div
-          className="fixed inset-0 z-[75] grid place-items-center bg-black/50 p-4"
+          className="fixed inset-0 z-75 grid place-items-center bg-black/50 p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="guided-remove-title"
