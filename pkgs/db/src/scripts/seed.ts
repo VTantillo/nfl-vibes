@@ -7,8 +7,9 @@ import {
   // dbGameResult,
   dbLeague,
   dbPlayer,
+  dbUser,
 } from '../db/schema'
-import { dbOurLeague, dbPlayers } from './league'
+import { dbLaunchUsers, dbOurLeague, dbPlayers, launchUserSlugs } from './league'
 import { dbDivisions, dbDivisionTeams, dbTeams } from './ref-data'
 // import { dbGameResults } from './results'
 import { dbGames, dbPostSeasonGames } from './schedule'
@@ -24,6 +25,11 @@ async function main() {
       await tx.insert(dbRefGame).values(dbPostSeasonGames).run()
 
       // await tx.insert(dbGameResult).values(dbGameResults).run()
+
+      await tx
+        .insert(dbUser)
+        .values(launchUserSlugs.map((slug) => dbLaunchUsers[slug]))
+        .run()
 
       await tx.insert(dbLeague).values(dbOurLeague).run()
       await tx.insert(dbPlayer).values(dbPlayers).run()

@@ -8,7 +8,7 @@ import type { Client } from '@libsql/client'
 import { and, eq } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/libsql'
 
-import { dbLeague, dbPick, dbPlayer, dbRefGame, dbRefTeam } from '../src/db/schema'
+import { dbLeague, dbPick, dbPlayer, dbRefGame, dbRefTeam, dbUser } from '../src/db/schema'
 
 // Infrastructure verification for the pick table's revision constraints.
 // The schema is delivered the same way the launch runbook delivers it —
@@ -97,13 +97,24 @@ describe('pick revision integrity', () => {
     client = createClient({ url })
     db = drizzle({ client })
 
-    await db.insert(dbLeague).values({ id: 'league-1', name: 'Pick integrity league' }).run()
+    await db
+      .insert(dbUser)
+      .values([
+        { id: 'u1', displayName: 'One' },
+        { id: 'u2', displayName: 'Two' },
+        { id: 'u3', displayName: 'Three' },
+      ])
+      .run()
+    await db
+      .insert(dbLeague)
+      .values({ id: 'league-1', name: 'Pick integrity league', createdBy: 'u1' })
+      .run()
     await db
       .insert(dbPlayer)
       .values([
-        { id: 'p1', name: 'One', leagueId: 'league-1' },
-        { id: 'p2', name: 'Two', leagueId: 'league-1' },
-        { id: 'p3', name: 'Three', leagueId: 'league-1' },
+        { id: 'league-1:u1', leagueId: 'league-1', userId: 'u1' },
+        { id: 'league-1:u2', leagueId: 'league-1', userId: 'u2' },
+        { id: 'league-1:u3', leagueId: 'league-1', userId: 'u3' },
       ])
       .run()
     await db
@@ -129,29 +140,29 @@ describe('pick revision integrity', () => {
   })
 
   test('rejects a second Current Pick for the same Player and Game', async () => {
-    await insertPick('dup-1', 'p1', 'g1', 'TAA')
-    await expectUniqueRejection(insertPick('dup-2', 'p1', 'g1', 'TBB'))
+    await insertPick('dup-1', 'league-1:u1', 'g1', 'TAA')
+    await expectUniqueRejection(insertPick('dup-2', 'league-1:u1', 'g1', 'TBB'))
   })
 
   test('frees the slot for a replacement Current Pick once the previous Pick is Invalidated', async () => {
-    await insertPick('swap-1', 'p1', 'g2', 'TAA')
+    await insertPick('swap-1', 'league-1:u1', 'g2', 'TAA')
     await invalidatePick('swap-1', 'player_changed_pick')
-    await insertPick('swap-2', 'p1', 'g2', 'TBB')
+    await insertPick('swap-2', 'league-1:u1', 'g2', 'TBB')
 
-    const rows = await picksFor('p1', 'g2')
+    const rows = await picksFor('league-1:u1', 'g2')
     const current = rows.filter((row) => row.invalidatedAt === null)
     expect(current).toHaveLength(1)
     expect(current[0]?.id).toBe('swap-2')
   })
 
   test('lets Invalidated revisions accumulate freely as Pick History', async () => {
-    await insertPick('hist-1', 'p2', 'g1', 'TAA')
+    await insertPick('hist-1', 'league-1:u2', 'g1', 'TAA')
     await invalidatePick('hist-1', 'player_changed_pick')
-    await insertPick('hist-2', 'p2', 'g1', 'TBB')
+    await insertPick('hist-2', 'league-1:u2', 'g1', 'TBB')
     await invalidatePick('hist-2', 'admin_changed_pick')
-    await insertPick('hist-3', 'p2', 'g1', 'TAA')
+    await insertPick('hist-3', 'league-1:u2', 'g1', 'TAA')
 
-    const history = (await picksFor('p2', 'g1')).toSorted((a, b) =>
+    const history = (await picksFor('league-1:u2', 'g1')).toSorted((a, b) =>
       a.id.localeCompare(b.id),
     )
     expect(history).toHaveLength(3)
@@ -164,11 +175,11 @@ describe('pick revision integrity', () => {
   })
 
   test('still permits Current Picks for other Player and Game pairs', async () => {
-    await insertPick('pair-1', 'p1', 'g3', 'TAA')
-    await insertPick('pair-2', 'p3', 'g1', 'TBB')
-    await insertPick('pair-3', 'p3', 'g3', 'TAA')
+    await insertPick('pair-1', 'league-1:u1', 'g3', 'TAA')
+    await insertPick('pair-2', 'league-1:u3', 'g1', 'TBB')
+    await insertPick('pair-3', 'league-1:u3', 'g3', 'TAA')
 
-    const current = await picksFor('p3', 'g3')
+    const current = await picksFor('league-1:u3', 'g3')
     expect(current).toHaveLength(1)
     expect(current[0]?.teamId).toBe('TAA')
   })

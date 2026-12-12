@@ -2,40 +2,50 @@ import { readFileSync } from 'node:fs'
 
 import { ulid } from 'ulid'
 
-import type { NewLeague, NewPick, NewPlayer } from '../db/schema'
+import type { NewLeague, NewPick, NewPlayer, NewUser } from '../db/schema'
 
-export const dbOurLeague: NewLeague = {
-  id: ulid(),
-  name: 'Manning men',
+export type LaunchUserSlug = 'vic' | 'jesse' | 'hector' | 'kane' | 'ale'
+
+const LAUNCH_LEAGUE_ID = '01M9P2JCAVQJS1QHDW62Y2DAXG'
+const LAUNCH_USER_IDS: Record<LaunchUserSlug, string> = {
+  vic: '01M9P2JCAV5A20CYGC4ZSDBQ07',
+  jesse: '01M9P2JCAV9Z1B4SPKC2TBARSK',
+  hector: '01M9P2JCAV7BJHBCYGWZB9Q446',
+  kane: '01M9P2JCAVHVSF694C46WK07EF',
+  ale: '01M9P2JCAV51AATA7X22ZAV4GF',
 }
 
-export const dbPlayers: Array<NewPlayer> = [
-  {
-    id: 'vic',
-    name: 'Vic',
-    leagueId: dbOurLeague.id,
-  },
-  {
-    id: 'jesse',
-    name: 'Jesse',
-    leagueId: dbOurLeague.id,
-  },
-  {
-    id: 'hector',
-    name: 'Hector',
-    leagueId: dbOurLeague.id,
-  },
-  {
-    id: 'kane',
-    name: 'Kane',
-    leagueId: dbOurLeague.id,
-  },
-  {
-    id: 'ale',
-    name: 'Ale',
-    leagueId: dbOurLeague.id,
-  },
-]
+const launchDisplayNames: Record<LaunchUserSlug, string> = {
+  vic: 'Vic',
+  jesse: 'Jesse',
+  hector: 'Hector',
+  kane: 'Kane',
+  ale: 'Ale',
+}
+
+export const dbLaunchUsers: Record<LaunchUserSlug, NewUser> = {
+  vic: { id: LAUNCH_USER_IDS.vic, displayName: launchDisplayNames.vic },
+  jesse: { id: LAUNCH_USER_IDS.jesse, displayName: launchDisplayNames.jesse },
+  hector: { id: LAUNCH_USER_IDS.hector, displayName: launchDisplayNames.hector },
+  kane: { id: LAUNCH_USER_IDS.kane, displayName: launchDisplayNames.kane },
+  ale: { id: LAUNCH_USER_IDS.ale, displayName: launchDisplayNames.ale },
+}
+
+export const launchUserSlugs = Object.keys(dbLaunchUsers) as Array<LaunchUserSlug>
+
+export const dbOurLeague: NewLeague = {
+  id: LAUNCH_LEAGUE_ID,
+  name: 'Manning men',
+  createdBy: dbLaunchUsers.vic.id,
+}
+
+const getDbPlayerId = (slug: LaunchUserSlug) => `${dbOurLeague.id}:${dbLaunchUsers[slug].id}`
+
+export const dbPlayers: Array<NewPlayer> = launchUserSlugs.map((slug) => ({
+  id: getDbPlayerId(slug),
+  leagueId: dbOurLeague.id,
+  userId: dbLaunchUsers[slug].id,
+}))
 
 function parseCsvLine(line: string): Array<string> {
   const values: Array<string> = []
@@ -79,10 +89,11 @@ export function makePickRows(): Array<NewPick> {
 
   return lines.slice(1).map((line) => {
     const row = parseCsvLine(line)
+    const slug = row[playerIndex]! as LaunchUserSlug
 
     return {
       id: ulid(),
-      playerId: row[playerIndex]!,
+      playerId: getDbPlayerId(slug),
       gameId: row[gameIndex]!,
       teamId: row[pickIndex]!,
     }

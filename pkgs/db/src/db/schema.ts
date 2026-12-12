@@ -72,22 +72,55 @@ export const dbGameResult = sqliteTable('game_result', {
 export type GameResult = typeof dbGameResult.$inferSelect
 export type NewGameResult = typeof dbGameResult.$inferInsert
 
+export const dbUser = sqliteTable('user', {
+  id: text('id').primaryKey().notNull(),
+  displayName: text('display_name').notNull(),
+  authTokenHash: text('auth_token_hash'),
+  isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
+  createdAt: integer('created_at', { mode: 'timestamp' })
+    .default(sql`(unixepoch())`)
+    .notNull(),
+  updatedAt: integer('updated_at', { mode: 'timestamp' })
+    .$onUpdate(() => new Date())
+    .default(sql`(unixepoch())`)
+    .notNull(),
+})
+export type User = typeof dbUser.$inferSelect
+export type NewUser = typeof dbUser.$inferInsert
+
 export const dbLeague = sqliteTable('league', {
   id: text('id').primaryKey().notNull(),
   name: text('name').notNull(),
+  createdBy: text('created_by')
+    .references(() => dbUser.id, {
+      onDelete: 'restrict',
+    })
+    .notNull(),
 })
 export type League = typeof dbLeague.$inferSelect
 export type NewLeague = typeof dbLeague.$inferInsert
 
-export const dbPlayer = sqliteTable('player', {
-  id: text('id').primaryKey().notNull(),
-  name: text('name').notNull(),
-  leagueId: text('league_id')
-    .references(() => dbLeague.id, {
-      onDelete: 'cascade',
-    })
-    .notNull(),
-})
+export const dbPlayer = sqliteTable(
+  'player',
+  {
+    id: text('id').primaryKey().notNull(),
+    leagueId: text('league_id')
+      .references(() => dbLeague.id, {
+        onDelete: 'cascade',
+      })
+      .notNull(),
+    userId: text('user_id')
+      .references(() => dbUser.id, {
+        onDelete: 'restrict',
+      })
+      .notNull(),
+    joinedAt: integer('joined_at', { mode: 'timestamp' })
+      .default(sql`(unixepoch())`)
+      .notNull(),
+    inviteTokenHash: text('invite_token_hash'),
+  },
+  (table) => [uniqueIndex('player_league_user_unique').on(table.leagueId, table.userId)],
+)
 export type Player = typeof dbPlayer.$inferSelect
 export type NewPlayer = typeof dbPlayer.$inferInsert
 
