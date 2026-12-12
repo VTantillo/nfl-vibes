@@ -8,11 +8,11 @@
 
 ## Comparison
 
-| Source | Schedule/future | Scores/status | Team/division alignment | Usage/licensing risk | Verdict |
-|---|---|---|---|---|---|
-| ESPN unofficial JSON | Yes: date query; verified 2026 regular-season event | Yes: `STATUS_FINAL`, `completed`, scores | Team IDs/abbreviations; division not present in fetched team shape | Unofficial; Disney terms prohibit automated access without permission ([Terms](https://disneytermsofuse.com/english/)) | **Primary, with fallback** |
-| nflverse releases | Historical + published schedule release; future horizon depends on maintainer publication | Scores in `games.csv`; static update latency not verifiable | Schedule has team codes; fetched teams/colors file has branding, not divisions | Repo says CC BY 4.0; maintainer/automation and upstream data risk | **Static fallback/audit** |
-| TheSportsDB | Date/event endpoint; verified 2025 NFL day response, not a full future-season contract | `intHomeScore`, `intAwayScore`, `strStatus: FT` | Numeric team IDs and names; no division field in sample | Free API, but larger limits/V2 are premium; key/rate policy can change | **Last resort** |
+| Source               | Schedule/future                                                                           | Scores/status                                               | Team/division alignment                                                        | Usage/licensing risk                                                                                                   | Verdict                    |
+| -------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| ESPN unofficial JSON | Yes: date query; verified 2026 regular-season event                                       | Yes: `STATUS_FINAL`, `completed`, scores                    | Team IDs/abbreviations; division not present in fetched team shape             | Unofficial; Disney terms prohibit automated access without permission ([Terms](https://disneytermsofuse.com/english/)) | **Primary, with fallback** |
+| nflverse releases    | Historical + published schedule release; future horizon depends on maintainer publication | Scores in `games.csv`; static update latency not verifiable | Schedule has team codes; fetched teams/colors file has branding, not divisions | Repo says CC BY 4.0; maintainer/automation and upstream data risk                                                      | **Static fallback/audit**  |
+| TheSportsDB          | Date/event endpoint; verified 2025 NFL day response, not a full future-season contract    | `intHomeScore`, `intAwayScore`, `strStatus: FT`             | Numeric team IDs and names; no division field in sample                        | Free API, but larger limits/V2 are premium; key/rate policy can change                                                 | **Last resort**            |
 
 ## 1. ESPN unofficial JSON API
 
@@ -28,22 +28,45 @@ Illustrative regular-season fields from the verified response:
 
 ```json
 {
-  "events": [{
-    "id": "401772830",
-    "uid": "s:20~l:28~e:401772830",
-    "date": "2025-09-07T17:00Z",
-    "season": {"year": 2025, "type": 2, "slug": "regular-season"},
-    "week": {"number": 1},
-    "competitions": [{
+  "events": [
+    {
       "id": "401772830",
+      "uid": "s:20~l:28~e:401772830",
       "date": "2025-09-07T17:00Z",
-      "competitors": [
-        {"id":"1","homeAway":"home","team":{"abbreviation":"ATL","displayName":"Atlanta Falcons"},"score":"20","winner":false},
-        {"id":"27","homeAway":"away","team":{"abbreviation":"TB","displayName":"Tampa Bay Buccaneers"},"score":"23","winner":true}
-      ],
-      "status":{"type":{"name":"STATUS_FINAL","state":"post","completed":true,"description":"Final"}}
-    }]
-  }]
+      "season": { "year": 2025, "type": 2, "slug": "regular-season" },
+      "week": { "number": 1 },
+      "competitions": [
+        {
+          "id": "401772830",
+          "date": "2025-09-07T17:00Z",
+          "competitors": [
+            {
+              "id": "1",
+              "homeAway": "home",
+              "team": { "abbreviation": "ATL", "displayName": "Atlanta Falcons" },
+              "score": "20",
+              "winner": false
+            },
+            {
+              "id": "27",
+              "homeAway": "away",
+              "team": { "abbreviation": "TB", "displayName": "Tampa Bay Buccaneers" },
+              "score": "23",
+              "winner": true
+            }
+          ],
+          "status": {
+            "type": {
+              "name": "STATUS_FINAL",
+              "state": "post",
+              "completed": true,
+              "description": "Final"
+            }
+          }
+        }
+      ]
+    }
+  ]
 }
 ```
 
@@ -54,10 +77,40 @@ Preseason edge case: `https://site.api.espn.com/apis/site/v2/sports/football/nfl
 Team endpoint sample (same fetched response):
 
 ```json
-{"sports":[{"id":"20","leagues":[{"id":"28","abbreviation":"NFL","season":{"year":2026},"teams":[
-  {"team":{"id":"22","abbreviation":"ARI","displayName":"Arizona Cardinals","uid":"s:20~l:28~t:22","isActive":true}},
-  {"team":{"id":"1","abbreviation":"ATL","displayName":"Atlanta Falcons","uid":"s:20~l:28~t:1","isActive":true}}
-]}]}]}
+{
+  "sports": [
+    {
+      "id": "20",
+      "leagues": [
+        {
+          "id": "28",
+          "abbreviation": "NFL",
+          "season": { "year": 2026 },
+          "teams": [
+            {
+              "team": {
+                "id": "22",
+                "abbreviation": "ARI",
+                "displayName": "Arizona Cardinals",
+                "uid": "s:20~l:28~t:22",
+                "isActive": true
+              }
+            },
+            {
+              "team": {
+                "id": "1",
+                "abbreviation": "ATL",
+                "displayName": "Atlanta Falcons",
+                "uid": "s:20~l:28~t:1",
+                "isActive": true
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
 ```
 
 This supplies stable ESPN team IDs, abbreviations, names, and UIDs. **The fetched team shape did not contain conference/division fields.** Store a versioned app-owned division map (or manually curate one annually); do not infer division from the event.
@@ -93,13 +146,24 @@ Verified free-key endpoint: `https://www.thesportsdb.com/api/v1/json/123/eventsd
 
 ```json
 {
-  "idEvent":"2261189", "idAPIfootball":"17316",
-  "strTimestamp":"2025-09-07T17:00:00", "strLeague":"NFL",
-  "strSeason":"2025", "strHomeTeam":"Atlanta Falcons", "strAwayTeam":"Tampa Bay Buccaneers",
-  "intHomeScore":"20", "intAwayScore":"23", "intRound":"1",
-  "dateEvent":"2025-09-07", "dateEventLocal":"2025-09-07",
-  "strTime":"17:00:00", "strTimeLocal":"13:00:00",
-  "idHomeTeam":"134942", "idAwayTeam":"134945", "strStatus":"FT", "strPostponed":"no"
+  "idEvent": "2261189",
+  "idAPIfootball": "17316",
+  "strTimestamp": "2025-09-07T17:00:00",
+  "strLeague": "NFL",
+  "strSeason": "2025",
+  "strHomeTeam": "Atlanta Falcons",
+  "strAwayTeam": "Tampa Bay Buccaneers",
+  "intHomeScore": "20",
+  "intAwayScore": "23",
+  "intRound": "1",
+  "dateEvent": "2025-09-07",
+  "dateEventLocal": "2025-09-07",
+  "strTime": "17:00:00",
+  "strTimeLocal": "13:00:00",
+  "idHomeTeam": "134942",
+  "idAwayTeam": "134945",
+  "strStatus": "FT",
+  "strPostponed": "no"
 }
 ```
 

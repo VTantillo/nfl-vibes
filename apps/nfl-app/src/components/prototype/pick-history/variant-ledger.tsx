@@ -8,6 +8,8 @@
 import { AlertTriangle, ArrowRight, Pencil, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { cn } from '@/lib/utils'
+
 import {
   PLAYERS,
   RAW_PICKS,
@@ -21,15 +23,8 @@ import {
   type SectionKey,
   type Viewport,
 } from './data'
-import { cn } from '@/lib/utils'
 
-export function VariantLedger({
-  viewer,
-  viewport,
-}: {
-  viewer: PlayerId
-  viewport: Viewport
-}) {
+export function VariantLedger({ viewer, viewport }: { viewer: PlayerId; viewport: Viewport }) {
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerId>(viewer)
   const [selectedSection, setSelectedSection] = useState<SectionKey>('W12')
   const [highlightedGroupId, setHighlightedGroupId] = useState<string | null>(null)
@@ -39,14 +34,8 @@ export function VariantLedger({
     setHighlightedGroupId(null)
   }, [viewer])
 
-  const groups = useMemo(
-    () => deriveRevisionGroups(RAW_PICKS, selectedPlayer),
-    [selectedPlayer],
-  )
-  const chains = useMemo(
-    () => deriveGameChains(RAW_PICKS, selectedPlayer),
-    [selectedPlayer],
-  )
+  const groups = useMemo(() => deriveRevisionGroups(RAW_PICKS, selectedPlayer), [selectedPlayer])
+  const chains = useMemo(() => deriveGameChains(RAW_PICKS, selectedPlayer), [selectedPlayer])
 
   const availableSections = useMemo(() => {
     const keys = new Set<SectionKey>()
@@ -229,8 +218,7 @@ export function VariantLedger({
                     )}
                   </div>
                   <span className="shrink-0 text-[11px] text-stone-400">
-                    {chain.revisions.length}{' '}
-                    {chain.revisions.length === 1 ? 'rev' : 'revs'}
+                    {chain.revisions.length} {chain.revisions.length === 1 ? 'rev' : 'revs'}
                   </span>
                 </div>
 
@@ -321,7 +309,7 @@ export function VariantLedger({
                     )}
                     {group.label}
                   </span>
-                  <span className="text-[10px] tabular-nums text-stone-500">
+                  <span className="text-[10px] text-stone-500 tabular-nums">
                     {formatShortTimestamp(group.timestamp)}
                   </span>
                 </div>

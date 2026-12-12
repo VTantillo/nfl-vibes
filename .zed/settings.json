@@ -1,20 +1,10 @@
 {
   "languages": {
     "TypeScript": {
-      "language_servers": [
-        "typescript-ls",
-        "!vtsls",
-        "!typescript-language-server",
-        "..."
-      ]
+      "language_servers": ["typescript-ls", "!vtsls", "!typescript-language-server", "..."]
     },
     "TSX": {
-      "language_servers": [
-        "typescript-ls",
-        "!vtsls",
-        "!typescript-language-server",
-        "..."
-      ]
+      "language_servers": ["typescript-ls", "!vtsls", "!typescript-language-server", "..."]
     }
   },
   "lsp": {

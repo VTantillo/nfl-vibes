@@ -2,16 +2,16 @@
 // Cycles A/B/C, writes the choice to the ?variant= search param so it is
 // shareable and reload-stable. Dev-only. Global ←/→ keys cycle variants;
 // variant-local navigation avoids those two keys on purpose.
-import { useEffect } from "react"
+import { useEffect } from 'react'
 
-import { cn } from "@/lib/utils"
+import { cn } from '@/lib/utils'
 
-export type VariantKey = "A" | "B" | "C"
+export type VariantKey = 'A' | 'B' | 'C'
 
 export const VARIANTS: { key: VariantKey; name: string; blurb: string }[] = [
-  { key: "A", name: "Slip", blurb: "keyboard rows + summary rail, silence = Absent" },
-  { key: "B", name: "Cards", blurb: "tap-first matchup cards, explicit skip" },
-  { key: "C", name: "Gauntlet", blurb: "one matchup at a time, review-then-confirm" },
+  { key: 'A', name: 'Slip', blurb: 'keyboard rows + summary rail, silence = Absent' },
+  { key: 'B', name: 'Cards', blurb: 'tap-first matchup cards, explicit skip' },
+  { key: 'C', name: 'Gauntlet', blurb: 'one matchup at a time, review-then-confirm' },
 ]
 
 export function cycleVariant(current: VariantKey, dir: 1 | -1): VariantKey {
@@ -29,18 +29,19 @@ export function PrototypeSwitcher({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return
-      if (e.key === "ArrowLeft") {
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable))
+        return
+      if (e.key === 'ArrowLeft') {
         e.preventDefault()
         onSelect(cycleVariant(current, -1))
       }
-      if (e.key === "ArrowRight") {
+      if (e.key === 'ArrowRight') {
         e.preventDefault()
         onSelect(cycleVariant(current, 1))
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [current, onSelect])
 
   if (!import.meta.env.DEV) return null
@@ -70,7 +71,7 @@ export function PrototypeSwitcher({
           ▶
         </button>
       </div>
-      <p className={cn("mt-1 text-center text-[10px] text-muted-foreground")}>
+      <p className={cn('mt-1 text-center text-[10px] text-muted-foreground')}>
         prototype switcher · ← / → flip variants
       </p>
     </div>

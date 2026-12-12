@@ -1,7 +1,7 @@
 // PROTOTYPE (throwaway) — live countdown to the whole-Week Lock.
-import { useEffect, useState } from "react"
+import { useEffect, useState } from 'react'
 
-import { formatCountdown, LOCK_LABEL, nextLockInstant } from "./data"
+import { formatCountdown, LOCK_LABEL, nextLockInstant } from './data'
 
 export function useLockCountdown() {
   // Render "—" until mounted so SSR and client agree on the first paint.
@@ -12,6 +12,6 @@ export function useLockCountdown() {
     return () => clearInterval(id)
   }, [])
   const instant = nextLockInstant(new Date(now ?? 0))
-  const label = now === null ? "—" : formatCountdown(instant.getTime() - now)
+  const label = now === null ? '—' : formatCountdown(instant.getTime() - now)
   return { label, lockLabel: LOCK_LABEL }
 }

@@ -2,16 +2,20 @@
 // Cycles A/B/C, writes the choice to the ?variant= search param so it is
 // shareable and reload-stable. Dev-only. Global ←/→ keys cycle variants; the
 // variants themselves deliberately claim no keys (this is the thumb pass).
-import { useEffect } from "react"
+import { useEffect } from 'react'
 
-import { cn } from "@/lib/utils"
+import { cn } from '@/lib/utils'
 
-export type VariantKey = "A" | "B" | "C"
+export type VariantKey = 'A' | 'B' | 'C'
 
 export const VARIANTS: { key: VariantKey; name: string; blurb: string }[] = [
-  { key: "A", name: "Dock", blurb: "two-up rows survive; the slip docks + opens as a bottom sheet" },
-  { key: "B", name: "Deck", blurb: "one game per screen; the review pass is the final card" },
-  { key: "C", name: "Blocks", blurb: "stacked full-width blocks; full-screen final check" },
+  {
+    key: 'A',
+    name: 'Dock',
+    blurb: 'two-up rows survive; the slip docks + opens as a bottom sheet',
+  },
+  { key: 'B', name: 'Deck', blurb: 'one game per screen; the review pass is the final card' },
+  { key: 'C', name: 'Blocks', blurb: 'stacked full-width blocks; full-screen final check' },
 ]
 
 export function cycleVariant(current: VariantKey, dir: 1 | -1): VariantKey {
@@ -29,18 +33,19 @@ export function PrototypeSwitcher({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null
-      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable)) return
-      if (e.key === "ArrowLeft") {
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable))
+        return
+      if (e.key === 'ArrowLeft') {
         e.preventDefault()
         onSelect(cycleVariant(current, -1))
       }
-      if (e.key === "ArrowRight") {
+      if (e.key === 'ArrowRight') {
         e.preventDefault()
         onSelect(cycleVariant(current, 1))
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [current, onSelect])
 
   if (!import.meta.env.DEV) return null
@@ -50,7 +55,7 @@ export function PrototypeSwitcher({
   // prototype is about those bottom bars.
   const v = VARIANTS.find((x) => x.key === current) ?? VARIANTS[0]
   return (
-    <div className="fixed right-3 top-2 z-50">
+    <div className="fixed top-2 right-3 z-50">
       <div className="flex items-center gap-1 rounded-full border border-dashed border-white/30 bg-black/85 px-2 py-1.5 text-sm font-medium text-white shadow-2xl backdrop-blur dark:border-black/30 dark:bg-white/90 dark:text-black">
         <button
           type="button"
@@ -73,7 +78,7 @@ export function PrototypeSwitcher({
           ▶
         </button>
       </div>
-      <p className={cn("mt-1 text-center text-[10px] text-muted-foreground")}>
+      <p className={cn('mt-1 text-center text-[10px] text-muted-foreground')}>
         prototype switcher · ← / → flip variants
       </p>
     </div>

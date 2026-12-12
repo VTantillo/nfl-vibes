@@ -1,7 +1,8 @@
+import { cn } from '@/lib/utils'
+
 // PROTOTYPE (throwaway) — fixture/harness bar, not part of any variant design.
 // Viewer identity sets who the timeline opens on (all Pick History is League-visible per #6).
 import { PLAYERS, type PlayerId, type Viewport } from './data'
-import { cn } from '@/lib/utils'
 
 export function PickHistoryHarness({
   viewer,

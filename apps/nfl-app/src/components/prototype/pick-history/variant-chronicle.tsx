@@ -17,6 +17,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { cn } from '@/lib/utils'
+
 import {
   PLAYERS,
   RAW_PICKS,
@@ -33,7 +35,6 @@ import {
   type SectionKey,
   type Viewport,
 } from './data'
-import { cn } from '@/lib/utils'
 
 function labelTone(label: RevisionGroupLabel) {
   switch (label) {
@@ -64,13 +65,7 @@ function labelTone(label: RevisionGroupLabel) {
   }
 }
 
-export function VariantChronicle({
-  viewer,
-  viewport,
-}: {
-  viewer: PlayerId
-  viewport: Viewport
-}) {
+export function VariantChronicle({ viewer, viewport }: { viewer: PlayerId; viewport: Viewport }) {
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerId>(viewer)
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({})
   const [openChainGameId, setOpenChainGameId] = useState<string | null>(null)
@@ -81,14 +76,8 @@ export function VariantChronicle({
     setOpenChainGameId(null)
   }, [viewer])
 
-  const groups = useMemo(
-    () => deriveRevisionGroups(RAW_PICKS, selectedPlayer),
-    [selectedPlayer],
-  )
-  const chains = useMemo(
-    () => deriveGameChains(RAW_PICKS, selectedPlayer),
-    [selectedPlayer],
-  )
+  const groups = useMemo(() => deriveRevisionGroups(RAW_PICKS, selectedPlayer), [selectedPlayer])
+  const chains = useMemo(() => deriveGameChains(RAW_PICKS, selectedPlayer), [selectedPlayer])
 
   // Group derived revision groups into sections: Postseason (WC, DIV, CONF, SB) + Regular (W12 -> W8)
   const sectionBuckets = useMemo(() => {
@@ -106,8 +95,7 @@ export function VariantChronicle({
       .filter((bucket) => bucket.groups.length > 0)
   }, [groups])
 
-  const toggleGroup = (id: string) =>
-    setExpandedGroups((prev) => ({ ...prev, [id]: !prev[id] }))
+  const toggleGroup = (id: string) => setExpandedGroups((prev) => ({ ...prev, [id]: !prev[id] }))
 
   const jumpTo = (key: SectionKey) => {
     setActiveJump(key)
@@ -128,7 +116,12 @@ export function VariantChronicle({
       )}
     >
       {/* Header */}
-      <header className={cn('border-b border-stone-200 pb-4 dark:border-stone-800', isPhone ? 'px-4' : '')}>
+      <header
+        className={cn(
+          'border-b border-stone-200 pb-4 dark:border-stone-800',
+          isPhone ? 'px-4' : '',
+        )}
+      >
         <div className="flex items-baseline justify-between gap-2">
           <div>
             <p className="text-[11px] font-medium tracking-[0.14em] text-orange-700 uppercase dark:text-orange-400">
@@ -279,12 +272,7 @@ function ChronicleGroupCard({
       )}
     >
       {/* Timeline dot */}
-      <span
-        className={cn(
-          'absolute -left-[27px] top-4 size-3 rounded-full ring-4',
-          tone.dot,
-        )}
-      />
+      <span className={cn('absolute -left-[27px] top-4 size-3 rounded-full ring-4', tone.dot)} />
 
       {/* Card header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -307,7 +295,7 @@ function ChronicleGroupCard({
             </span>
           )}
         </div>
-        <time className="text-[11px] tabular-nums text-stone-500">
+        <time className="text-[11px] text-stone-500 tabular-nums">
           {formatShortTimestamp(group.timestamp)}
         </time>
       </div>
@@ -452,7 +440,7 @@ function ChronicleGroupCard({
                                     : 'Current Pick'}
                                 </span>
                               </div>
-                              <span className="text-[10px] tabular-nums text-stone-400">
+                              <span className="text-[10px] text-stone-400 tabular-nums">
                                 {formatShortTimestamp(rev.createdAt)}
                               </span>
                             </li>

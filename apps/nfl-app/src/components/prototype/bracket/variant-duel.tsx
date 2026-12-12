@@ -72,9 +72,13 @@ function DuelCell({
         ) : (
           <StateBadge label="Absent" />
         )}
-        {you && <span className="text-[9px] font-bold tracking-widest text-muted-foreground/50 uppercase">you</span>}
+        {you && (
+          <span className="text-muted-foreground/50 text-[9px] font-bold tracking-widest uppercase">
+            you
+          </span>
+        )}
       </div>
-      <p className="mt-1 flex items-center gap-1 text-muted-foreground/70">
+      <p className="text-muted-foreground/70 mt-1 flex items-center gap-1">
         <span className="font-mono text-[9px]">projected</span>
         <TeamChip team={home} size="sm" />
         <span className="text-[9px]">/</span>
@@ -124,7 +128,7 @@ function SlotSheet({
     const player = PLAYERS.find((item) => item.id === playerId)
     const revisions = scene.picks[playerId]?.[slot.id] ?? []
     return (
-      <div key={playerId} className="rounded-lg border border-border p-3">
+      <div key={playerId} className="border-border rounded-lg border p-3">
         <div className="flex items-center justify-between gap-2">
           <PlayerTag player={player!} you={playerId === viewer} />
           <span className="inline-flex items-center gap-1.5">
@@ -132,7 +136,7 @@ function SlotSheet({
             <GradeMark grade={gradeOf(scene, playerId, slot.id)} />
           </span>
         </div>
-        <p className="mt-1 text-muted-foreground/70">
+        <p className="text-muted-foreground/70 mt-1">
           <span className="font-mono text-[9px]">projected</span>
           <TeamChip team={sidesOf(playerId)[0]} size="sm" />
           <span className="text-[9px]">/</span>
@@ -142,7 +146,7 @@ function SlotSheet({
           <RevisionList revisions={revisions} />
         </div>
         {revisions.length > 0 && historyLabelOf(revisions[revisions.length - 1]) === 'Current' && (
-          <p className="mt-1 text-[9px] text-muted-foreground/50">
+          <p className="text-muted-foreground/50 mt-1 text-[9px]">
             latest revision {revisions[revisions.length - 1].at}
           </p>
         )}
@@ -159,22 +163,22 @@ function SlotSheet({
           : 'fixed bottom-6 left-1/2 max-h-[70%] w-[560px] -translate-x-1/2 rounded-2xl',
       )}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-border p-3">
+      <div className="border-border flex items-start justify-between gap-3 border-b p-3">
         <div>
           <SlotLabel slot={slot} sub={slot.key} />
           {actual ? (
             <p className="mt-1 flex items-center gap-1">
               <TeamChip team={actual.home} />
-              <span className="text-[10px] text-muted-foreground">vs</span>
+              <span className="text-muted-foreground text-[10px]">vs</span>
               <TeamChip team={actual.away} />
               {actual.winner && (
-                <span className="ml-1 text-[10px] text-muted-foreground">
+                <span className="text-muted-foreground ml-1 text-[10px]">
                   final {actual.score} · won by <TeamChip team={actual.winner} size="sm" />
                 </span>
               )}
             </p>
           ) : (
-            <p className="mt-1 text-[10px] text-muted-foreground/70">
+            <p className="text-muted-foreground/70 mt-1 text-[10px]">
               no actual Teams yet — sides above are each Player&rsquo;s Projected Matchup
             </p>
           )}
@@ -182,7 +186,7 @@ function SlotSheet({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-foreground/5"
+          className="border-border text-muted-foreground hover:bg-foreground/5 rounded-md border px-2 py-1 text-xs"
         >
           Close
         </button>
@@ -220,7 +224,7 @@ export function VariantDuel({ scene, viewer, viewport }: VariantProps) {
       <SceneBanner scene={scene} />
       <div className="mt-3 flex items-center gap-2">
         <span className="text-xs font-semibold">{viewerName}</span>
-        <span className="text-[10px] text-muted-foreground">vs</span>
+        <span className="text-muted-foreground text-[10px]">vs</span>
         <div className="flex gap-1 overflow-x-auto">
           {others.map((player) => (
             <button
@@ -239,19 +243,19 @@ export function VariantDuel({ scene, viewer, viewport }: VariantProps) {
           ))}
         </div>
       </div>
-      <p className="mt-1.5 text-[11px] text-muted-foreground">
-        {opponentName}: {opponentContext} · you disagree on {disagreements} of 13 slots ·
-        every Pick is League-visible, Locks only stop editing
+      <p className="text-muted-foreground mt-1.5 text-[11px]">
+        {opponentName}: {opponentContext} · you disagree on {disagreements} of 13 slots · every Pick
+        is League-visible, Locks only stop editing
       </p>
 
       {(['WC', 'DIV', 'CONF', 'SB'] as Round[]).map((round) => (
         <section key={round} className="mt-4">
           <div className="grid grid-cols-[1fr_2rem_1fr] items-center gap-1">
-            <h3 className="text-[10px] font-bold tracking-widest text-muted-foreground/70 uppercase">
+            <h3 className="text-muted-foreground/70 text-[10px] font-bold tracking-widest uppercase">
               {ROUND_LABELS[round]}
             </h3>
             <span />
-            <h3 className="text-right text-[10px] font-bold tracking-widest text-muted-foreground/70 uppercase">
+            <h3 className="text-muted-foreground/70 text-right text-[10px] font-bold tracking-widest uppercase">
               {opponentName}
             </h3>
           </div>
@@ -282,7 +286,7 @@ export function VariantDuel({ scene, viewer, viewport }: VariantProps) {
         </section>
       ))}
 
-      <p className="mt-6 text-center text-[10px] text-muted-foreground/50">
+      <p className="text-muted-foreground/50 mt-6 text-center text-[10px]">
         tap any slot for both Players&rsquo; full Pick History
       </p>
 

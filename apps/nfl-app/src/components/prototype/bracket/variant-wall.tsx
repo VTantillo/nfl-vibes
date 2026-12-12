@@ -96,7 +96,7 @@ function WallCard({
       <div className="flex items-start justify-between gap-2">
         <SlotLabel slot={slot} sub={slot.key} />
         {actual && (
-          <span className="shrink-0 rounded-full bg-foreground/5 px-1.5 py-px text-[9px] font-medium tracking-wide text-muted-foreground uppercase">
+          <span className="bg-foreground/5 text-muted-foreground shrink-0 rounded-full px-1.5 py-px text-[9px] font-medium tracking-wide uppercase">
             actual
           </span>
         )}
@@ -106,7 +106,7 @@ function WallCard({
         <span className="text-[9px]">/</span>
         <TeamChip team={actual?.away ?? matchupOf(scene, viewer, slot.id)[1]} size="sm" />
         {!actual && (
-          <span className="text-[9px] text-muted-foreground/60">
+          <span className="text-muted-foreground/60 text-[9px]">
             {slot.round === 'WC' ? 'projected' : 'your projection'}
           </span>
         )}
@@ -122,13 +122,13 @@ function WallCard({
             )}
           >
             <TeamChip team={entry.team} size="sm" />
-            <span className="font-mono text-[10px] font-bold text-muted-foreground">
+            <span className="text-muted-foreground font-mono text-[10px] font-bold">
               ×{entry.count}
             </span>
           </span>
         ))}
         {tally.absent > 0 && (
-          <span className="inline-flex items-center gap-1 rounded-md border border-foreground/10 px-1.5 py-0.5 text-[10px] text-muted-foreground/70">
+          <span className="border-foreground/10 text-muted-foreground/70 inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px]">
             blank ×{tally.absent}
           </span>
         )}
@@ -136,7 +136,7 @@ function WallCard({
       {tally.needsRepick.length > 0 && (
         <p className="mt-1.5">
           <RepickBadge />
-          <span className="ml-1 text-[9px] text-muted-foreground/70">
+          <span className="text-muted-foreground/70 ml-1 text-[9px]">
             {tally.needsRepick
               .map((id) => PLAYERS.find((player) => player.id === id)?.name)
               .join(', ')}
@@ -175,15 +175,15 @@ function WallSheet({
           : 'fixed bottom-6 left-1/2 max-h-[70%] w-[560px] -translate-x-1/2 rounded-2xl',
       )}
     >
-      <div className="flex items-start justify-between gap-3 border-b border-border p-3">
+      <div className="border-border flex items-start justify-between gap-3 border-b p-3">
         <div>
           <SlotLabel slot={slot} sub={slot.key} />
           <p className="mt-1 flex items-center gap-1">
             <TeamChip team={actual?.home} />
-            <span className="text-[10px] text-muted-foreground">vs</span>
+            <span className="text-muted-foreground text-[10px]">vs</span>
             <TeamChip team={actual?.away} />
             {actual?.winner && (
-              <span className="ml-1 text-[10px] text-muted-foreground">
+              <span className="text-muted-foreground ml-1 text-[10px]">
                 final {actual.score} · won by <TeamChip team={actual.winner} size="sm" />
               </span>
             )}
@@ -192,7 +192,7 @@ function WallSheet({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground hover:bg-foreground/5"
+          className="border-border text-muted-foreground hover:bg-foreground/5 rounded-md border px-2 py-1 text-xs"
         >
           Close
         </button>
@@ -207,7 +207,9 @@ function WallSheet({
               key={player.id}
               className={cn(
                 'flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border p-2',
-                player.id === viewer ? 'border-foreground/25 bg-foreground/[0.03]' : 'border-border',
+                player.id === viewer
+                  ? 'border-foreground/25 bg-foreground/[0.03]'
+                  : 'border-border',
               )}
             >
               <PlayerTag player={player} you={player.id === viewer} />
@@ -215,7 +217,7 @@ function WallSheet({
                 <TeamChip team={current?.team} />
                 <GradeMark grade={gradeOf(scene, player.id, slot.id)} />
               </span>
-              <span className="flex items-center gap-1 text-muted-foreground/60">
+              <span className="text-muted-foreground/60 flex items-center gap-1">
                 <TeamChip team={home} size="sm" />
                 <span className="text-[9px]">/</span>
                 <TeamChip team={away} size="sm" />
@@ -256,7 +258,7 @@ export function VariantWall({ scene, viewer, viewport }: VariantProps) {
         >
           me vs field {meVsField ? 'on' : 'off'}
         </button>
-        <span className="text-[10px] text-muted-foreground/60">
+        <span className="text-muted-foreground/60 text-[10px]">
           ring = your Pick · bold border = plurality
         </span>
       </div>
@@ -290,7 +292,7 @@ export function VariantWall({ scene, viewer, viewport }: VariantProps) {
       >
         {columnRounds.map((round) => (
           <div key={round} className="space-y-2">
-            <h4 className="text-[10px] font-bold tracking-widest text-muted-foreground/70 uppercase">
+            <h4 className="text-muted-foreground/70 text-[10px] font-bold tracking-widest uppercase">
               {ROUND_LABELS[round]}
             </h4>
             {SLOTS.filter((slot) => slot.round === round).map((slot) => (
@@ -307,7 +309,7 @@ export function VariantWall({ scene, viewer, viewport }: VariantProps) {
         ))}
       </div>
 
-      <p className="mt-6 text-center text-[10px] text-muted-foreground/50">
+      <p className="text-muted-foreground/50 mt-6 text-center text-[10px]">
         tap a slot for every Player&rsquo;s Pick and History on it
       </p>
 

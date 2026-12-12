@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+
 // PROTOTYPE (throwaway) — /prototype/pick-history
 // Three structurally different variants (Chronicle / Ledger / Chapters) of the
 // Pick History timeline surface, switchable via ?variant=, answering "how should
@@ -50,7 +51,7 @@ function PickHistoryPrototype() {
     })
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="bg-background text-foreground min-h-screen">
       <PickHistoryHarness
         viewer={viewer}
         viewport={viewport}

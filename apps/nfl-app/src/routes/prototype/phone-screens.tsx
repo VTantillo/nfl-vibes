@@ -1,3 +1,4 @@
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 // PROTOTYPE (throwaway) — /prototype/phone-screens
 // Phone pass for the two every-week screens (weekly Pick entry + League
 // leaderboard), for ticket "Prototype the phone pass for picks and
@@ -14,20 +15,19 @@
 // Judged inside a 390×844 frame on desktop; full-bleed on a real phone.
 // Shares fake data and live Pick state with /prototype/weekly-screens so
 // flipping variants (and routes) keeps the same Picks. Never merged.
-import { useState } from "react"
-import { createFileRoute, useNavigate } from "@tanstack/react-router"
+import { useState } from 'react'
 
-import { PrototypeSwitcher, VARIANTS, type VariantKey } from "@/components/prototype/phone/switcher"
-import { PhoneFrame } from "@/components/prototype/phone/frame"
-import { VariantBlocks } from "@/components/prototype/phone/variant-blocks"
-import { VariantDeck } from "@/components/prototype/phone/variant-deck"
-import { VariantDock } from "@/components/prototype/phone/variant-dock"
-import { INITIAL_PICKS, type Side } from "@/components/prototype/weekly/data"
+import { PhoneFrame } from '@/components/prototype/phone/frame'
+import { PrototypeSwitcher, VARIANTS, type VariantKey } from '@/components/prototype/phone/switcher'
+import { VariantBlocks } from '@/components/prototype/phone/variant-blocks'
+import { VariantDeck } from '@/components/prototype/phone/variant-deck'
+import { VariantDock } from '@/components/prototype/phone/variant-dock'
+import { INITIAL_PICKS, type Side } from '@/components/prototype/weekly/data'
 
-export const Route = createFileRoute("/prototype/phone-screens")({
+export const Route = createFileRoute('/prototype/phone-screens')({
   validateSearch: (search: Record<string, unknown>): { variant: VariantKey } => {
     const v = search.variant
-    return { variant: VARIANTS.some((x) => x.key === v) ? (v as VariantKey) : "A" }
+    return { variant: VARIANTS.some((x) => x.key === v) ? (v as VariantKey) : 'A' }
   },
   component: PhoneScreensPrototype,
 })
@@ -51,14 +51,14 @@ function PhoneScreensPrototype() {
     })
 
   const selectVariant = (next: VariantKey) =>
-    navigate({ to: "/prototype/phone-screens", search: { variant: next }, replace: true })
+    navigate({ to: '/prototype/phone-screens', search: { variant: next }, replace: true })
 
   return (
     <div className="sm:py-6">
       <PhoneFrame>
-        {variant === "A" && <VariantDock picks={picks} onPick={onPick} onClear={onClear} />}
-        {variant === "B" && <VariantDeck picks={picks} onPick={onPick} onClear={onClear} />}
-        {variant === "C" && <VariantBlocks picks={picks} onPick={onPick} onClear={onClear} />}
+        {variant === 'A' && <VariantDock picks={picks} onPick={onPick} onClear={onClear} />}
+        {variant === 'B' && <VariantDeck picks={picks} onPick={onPick} onClear={onClear} />}
+        {variant === 'C' && <VariantBlocks picks={picks} onPick={onPick} onClear={onClear} />}
       </PhoneFrame>
       <PrototypeSwitcher current={variant} onSelect={selectVariant} />
     </div>

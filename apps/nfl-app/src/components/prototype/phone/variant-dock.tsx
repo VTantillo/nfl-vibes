@@ -1,3 +1,4 @@
+import { Lock, X } from 'lucide-react'
 // PROTOTYPE (throwaway) — Variant A "Dock": the desktop Slip synthesis
 // translated for a thumb. Dense two-up rows survive the small screen (abbr +
 // name + record per half); the sticky slip collapses into a docked bottom bar
@@ -6,10 +7,9 @@
 // save. Tapping a selected side clears the Pick (the phone's replacement for
 // the desktop's 0/Backspace). Leaderboard: condensed Record-led ranked rows;
 // the per-game compare opens as the same bottom sheet.
-import { useState } from "react"
+import { useState } from 'react'
 
-import { cn } from "@/lib/utils"
-import { Lock, X } from "lucide-react"
+import { cn } from '@/lib/utils'
 
 import {
   accuracy,
@@ -24,9 +24,9 @@ import {
   type Side,
   type Standing,
   type TeamRef,
-} from "../weekly/data"
-import { useLockCountdown } from "../weekly/hooks"
-import { Dot, MiniPick, OutcomeList } from "./bits"
+} from '../weekly/data'
+import { useLockCountdown } from '../weekly/hooks'
+import { Dot, MiniPick, OutcomeList } from './bits'
 
 type Picks = Record<string, Side | undefined>
 
@@ -37,7 +37,7 @@ type Props = {
 }
 
 export function VariantDock({ picks, onPick, onClear }: Props) {
-  const [screen, setScreen] = useState<"picks" | "board">("picks")
+  const [screen, setScreen] = useState<'picks' | 'board'>('picks')
   const [slipOpen, setSlipOpen] = useState(false)
   const [compare, setCompare] = useState<Standing | null>(null)
   const [leftBlank, setLeftBlank] = useState<Record<string, boolean>>({})
@@ -58,8 +58,8 @@ export function VariantDock({ picks, onPick, onClear }: Props) {
     <>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <Header screen={screen} onScreen={setScreen} />
-        {screen === "picks" ? (
-          <div className="space-y-1.5 px-3 pb-24 pt-3">
+        {screen === 'picks' ? (
+          <div className="space-y-1.5 px-3 pt-3 pb-24">
             {WEEK_12_GAMES.map((game) => (
               <Row key={game.id} game={game} pick={picks[game.id]} onPick={pick} onClear={clear} />
             ))}
@@ -69,7 +69,7 @@ export function VariantDock({ picks, onPick, onClear }: Props) {
         )}
       </div>
 
-      {screen === "picks" && !slipOpen && (
+      {screen === 'picks' && !slipOpen && (
         <DockBar
           picked={WEEK_12_GAMES.filter((g) => picks[g.id]).length}
           total={WEEK_12_GAMES.length}
@@ -118,39 +118,39 @@ function Header({
   screen,
   onScreen,
 }: {
-  screen: "picks" | "board"
-  onScreen: (s: "picks" | "board") => void
+  screen: 'picks' | 'board'
+  onScreen: (s: 'picks' | 'board') => void
 }) {
   const { label } = useLockCountdown()
   return (
-    <div className="px-4 pb-1 pt-3">
-      <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-        {LEAGUE_NAME} · {screen === "picks" ? CURRENT_WEEK : GRADED_WEEK}
+    <div className="px-4 pt-3 pb-1">
+      <p className="text-muted-foreground text-[10px] font-medium tracking-[0.18em] uppercase">
+        {LEAGUE_NAME} · {screen === 'picks' ? CURRENT_WEEK : GRADED_WEEK}
       </p>
       <div className="mt-1 flex items-center justify-between gap-2">
         <h1 className="font-heading text-xl font-bold">
-          {screen === "picks" ? "Make your Picks" : "League leaderboard"}
+          {screen === 'picks' ? 'Make your Picks' : 'League leaderboard'}
         </h1>
         <div className="flex rounded-full border p-0.5 text-[11px]">
-          {(["picks", "board"] as const).map((s) => (
+          {(['picks', 'board'] as const).map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => onScreen(s)}
               className={cn(
-                "rounded-full px-3 py-1",
-                screen === s ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                'rounded-full px-3 py-1',
+                screen === s ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
               )}
             >
-              {s === "picks" ? "Picks" : "Board"}
+              {s === 'picks' ? 'Picks' : 'Board'}
             </button>
           ))}
         </div>
       </div>
-      {screen === "picks" && (
-        <p className="mt-1.5 flex items-center gap-1 text-[11px] tabular-nums text-muted-foreground">
+      {screen === 'picks' && (
+        <p className="text-muted-foreground mt-1.5 flex items-center gap-1 text-[11px] tabular-nums">
           <Lock className="size-3" />
-          Locks {LOCK_LABEL} · in <span className="font-semibold text-foreground">{label}</span>
+          Locks {LOCK_LABEL} · in <span className="text-foreground font-semibold">{label}</span>
         </p>
       )}
     </div>
@@ -169,20 +169,20 @@ function Row({
   onClear: (gameId: string) => void
 }) {
   return (
-    <div className="flex items-stretch gap-1 rounded-lg border bg-card p-1">
+    <div className="bg-card flex items-stretch gap-1 rounded-lg border p-1">
       <Half
         team={game.away}
-        selected={pick === "away"}
-        onChoose={() => (pick === "away" ? onClear(game.id) : onPick(game.id, "away"))}
+        selected={pick === 'away'}
+        onChoose={() => (pick === 'away' ? onClear(game.id) : onPick(game.id, 'away'))}
       />
-      <div className="flex w-11 shrink-0 flex-col items-center justify-center text-[9px] uppercase leading-tight text-muted-foreground">
+      <div className="text-muted-foreground flex w-11 shrink-0 flex-col items-center justify-center text-[9px] leading-tight uppercase">
         <span className="tabular-nums">{game.when}</span>
         <span className="text-[10px] font-bold">@</span>
       </div>
       <Half
         team={game.home}
-        selected={pick === "home"}
-        onChoose={() => (pick === "home" ? onClear(game.id) : onPick(game.id, "home"))}
+        selected={pick === 'home'}
+        onChoose={() => (pick === 'home' ? onClear(game.id) : onPick(game.id, 'home'))}
       />
     </div>
   )
@@ -202,8 +202,8 @@ function Half({
       type="button"
       onClick={onChoose}
       className={cn(
-        "flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-md px-2 py-2.5 transition-colors",
-        selected ? "bg-primary text-primary-foreground" : "hover:bg-accent"
+        'flex min-w-0 flex-1 items-center justify-between gap-1.5 rounded-md px-2 py-2.5 transition-colors',
+        selected ? 'bg-primary text-primary-foreground' : 'hover:bg-accent',
       )}
     >
       <span className="flex min-w-0 items-baseline gap-1.5">
@@ -212,8 +212,8 @@ function Half({
       </span>
       <span
         className={cn(
-          "shrink-0 text-[10px] tabular-nums",
-          selected ? "text-primary-foreground/70" : "text-muted-foreground"
+          'shrink-0 text-[10px] tabular-nums',
+          selected ? 'text-primary-foreground/70' : 'text-muted-foreground',
         )}
       >
         {team.record}
@@ -238,26 +238,28 @@ function DockBar({
     <button
       type="button"
       onClick={onOpen}
-      className="absolute inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t bg-card/95 px-4 py-3 text-left backdrop-blur"
+      className="bg-card/95 absolute inset-x-0 bottom-0 z-10 flex items-center gap-3 border-t px-4 py-3 text-left backdrop-blur"
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-semibold tabular-nums">
           {picked} / {total} picked
-          {blanks > 0 && <span className="font-normal text-muted-foreground"> · {blanks} blank</span>}
+          {blanks > 0 && (
+            <span className="text-muted-foreground font-normal"> · {blanks} blank</span>
+          )}
         </span>
-        <span className="block text-[10px] text-muted-foreground">
+        <span className="text-muted-foreground block text-[10px]">
           {savedAt
-            ? `saved ${new Date(savedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })} — edit until the Lock`
-            : "tap to review & save"}
+            ? `saved ${new Date(savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} — edit until the Lock`
+            : 'tap to review & save'}
         </span>
       </span>
       <span
         className={cn(
-          "shrink-0 rounded-full px-4 py-2 text-sm font-semibold",
-          savedAt ? "border text-foreground" : "bg-primary text-primary-foreground"
+          'shrink-0 rounded-full px-4 py-2 text-sm font-semibold',
+          savedAt ? 'border text-foreground' : 'bg-primary text-primary-foreground',
         )}
       >
-        {savedAt ? "Saved ✓" : "Review & save"}
+        {savedAt ? 'Saved ✓' : 'Review & save'}
       </span>
     </button>
   )
@@ -289,55 +291,61 @@ function SlipSheet({
   const canSave = unsettled === 0
 
   return (
-    <div className="absolute inset-x-0 bottom-0 z-30 flex max-h-[85%] flex-col rounded-t-2xl border-t bg-card shadow-2xl">
-      <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30" />
+    <div className="bg-card absolute inset-x-0 bottom-0 z-30 flex max-h-[85%] flex-col rounded-t-2xl border-t shadow-2xl">
+      <div className="bg-muted-foreground/30 mx-auto mt-2 h-1 w-10 shrink-0 rounded-full" />
       <div className="flex items-center justify-between px-4 pt-2">
         <h2 className="font-heading text-lg font-semibold">Your slip</h2>
         <div className="flex items-center gap-2">
-          <span className="text-xs tabular-nums text-muted-foreground">
-            <span className="font-semibold text-foreground">{picked}</span> / {WEEK_12_GAMES.length}
+          <span className="text-muted-foreground text-xs tabular-nums">
+            <span className="text-foreground font-semibold">{picked}</span> / {WEEK_12_GAMES.length}
           </span>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-full p-1 text-muted-foreground hover:bg-accent"
+            className="text-muted-foreground hover:bg-accent rounded-full p-1"
           >
             <X className="size-4" />
           </button>
         </div>
       </div>
-      <p className="px-4 pt-1 text-[11px] tabular-nums text-muted-foreground">
-        <Lock className="mr-1 inline size-3 align-[-2px]" /> Locks {LOCK_LABEL} · in{" "}
-        <span className="font-semibold text-foreground">{label}</span>
+      <p className="text-muted-foreground px-4 pt-1 text-[11px] tabular-nums">
+        <Lock className="mr-1 inline size-3 align-[-2px]" /> Locks {LOCK_LABEL} · in{' '}
+        <span className="text-foreground font-semibold">{label}</span>
       </p>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3 pt-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-3">
         {unsettled + deliberate > 0 ? (
           <>
-            <p className="text-[11px] text-muted-foreground">
-              {unsettled + deliberate} blank — pick each one, or leave it blank on purpose. A blank is an{" "}
-              <span className="text-foreground">Absent Pick: excluded from your Record, never a loss</span>.
+            <p className="text-muted-foreground text-[11px]">
+              {unsettled + deliberate} blank — pick each one, or leave it blank on purpose. A blank
+              is an{' '}
+              <span className="text-foreground">
+                Absent Pick: excluded from your Record, never a loss
+              </span>
+              .
             </p>
             <ul className="mt-2 space-y-1.5">
               {WEEK_12_GAMES.filter((g) => !picks[g.id]).map((g) => (
                 <li
                   key={g.id}
                   className={cn(
-                    "flex items-center gap-2 rounded-lg px-3 py-2",
-                    leftBlank[g.id] ? "border bg-muted/40" : "border border-dashed border-amber-500/60 bg-amber-500/5"
+                    'flex items-center gap-2 rounded-lg px-3 py-2',
+                    leftBlank[g.id]
+                      ? 'border bg-muted/40'
+                      : 'border border-dashed border-amber-500/60 bg-amber-500/5',
                   )}
                 >
-                  <span className="w-[4.5rem] shrink-0 text-xs tabular-nums text-muted-foreground">
+                  <span className="text-muted-foreground w-[4.5rem] shrink-0 text-xs tabular-nums">
                     {g.away.abbr} @ {g.home.abbr}
                   </span>
                   {leftBlank[g.id] ? (
                     <>
-                      <span className="text-[11px] text-muted-foreground">left blank · Absent</span>
+                      <span className="text-muted-foreground text-[11px]">left blank · Absent</span>
                       <button
                         type="button"
                         onClick={() => onUndoBlank(g.id)}
-                        className="ml-auto text-[10px] text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                        className="text-muted-foreground hover:text-foreground ml-auto text-[10px] underline underline-offset-2"
                       >
                         undo
                       </button>
@@ -347,17 +355,17 @@ function SlipSheet({
                       <MiniPick
                         abbr={g.away.abbr}
                         ariaLabel={`Pick ${g.away.name}`}
-                        onClick={() => onPick(g.id, "away")}
+                        onClick={() => onPick(g.id, 'away')}
                       />
                       <MiniPick
                         abbr={g.home.abbr}
                         ariaLabel={`Pick ${g.home.name}`}
-                        onClick={() => onPick(g.id, "home")}
+                        onClick={() => onPick(g.id, 'home')}
                       />
                       <button
                         type="button"
                         onClick={() => onLeaveBlank(g.id)}
-                        className="ml-auto text-[11px] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                        className="text-muted-foreground hover:text-foreground ml-auto text-[11px] font-medium underline underline-offset-2"
                       >
                         Leave blank
                       </button>
@@ -368,7 +376,7 @@ function SlipSheet({
             </ul>
           </>
         ) : (
-          <p className="py-2 text-[11px] text-muted-foreground">
+          <p className="text-muted-foreground py-2 text-[11px]">
             All {WEEK_12_GAMES.length} games picked — nothing left blank.
           </p>
         )}
@@ -380,18 +388,18 @@ function SlipSheet({
           disabled={!canSave}
           onClick={onSave}
           className={cn(
-            "w-full rounded-md py-2.5 text-sm font-semibold",
+            'w-full rounded-md py-2.5 text-sm font-semibold',
             canSave
-              ? "bg-primary text-primary-foreground hover:opacity-90"
-              : "cursor-not-allowed bg-muted text-muted-foreground"
+              ? 'bg-primary text-primary-foreground hover:opacity-90'
+              : 'cursor-not-allowed bg-muted text-muted-foreground',
           )}
         >
           {canSave
-            ? `Save ${picked} picks${deliberate > 0 ? ` · ${deliberate} left blank` : ""}`
+            ? `Save ${picked} picks${deliberate > 0 ? ` · ${deliberate} left blank` : ''}`
             : `${unsettled} still to settle`}
         </button>
         {savedAt && (
-          <p className="mt-2 text-center text-[11px] text-muted-foreground">
+          <p className="text-muted-foreground mt-2 text-center text-[11px]">
             Saved {new Date(savedAt).toLocaleTimeString()} — you can keep editing until the Lock.
           </p>
         )}
@@ -401,54 +409,58 @@ function SlipSheet({
 }
 
 function DockBoard({ onCompare }: { onCompare: (s: Standing) => void }) {
-  const [scope, setScope] = useState<"weekly" | "season">("weekly")
+  const [scope, setScope] = useState<'weekly' | 'season'>('weekly')
   const rows = rankedStandings(scope)
 
   return (
     <div className="pb-4">
       <div className="flex items-center justify-between px-4 pb-2">
         <div className="flex rounded-full border p-0.5 text-[11px]">
-          {(["weekly", "season"] as const).map((s) => (
+          {(['weekly', 'season'] as const).map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => setScope(s)}
               className={cn(
-                "rounded-full px-3 py-1",
-                scope === s ? "bg-primary text-primary-foreground" : "text-muted-foreground"
+                'rounded-full px-3 py-1',
+                scope === s ? 'bg-primary text-primary-foreground' : 'text-muted-foreground',
               )}
             >
-              {s === "weekly" ? GRADED_WEEK : "Season"}
+              {s === 'weekly' ? GRADED_WEEK : 'Season'}
             </button>
           ))}
         </div>
-        <p className="text-[10px] text-muted-foreground">ties share a rank</p>
+        <p className="text-muted-foreground text-[10px]">ties share a rank</p>
       </div>
 
       <div className="border-t">
         {rows.map((s) => {
-          const t = scope === "weekly" ? s.weekly : s.season
+          const t = scope === 'weekly' ? s.weekly : s.season
           return (
             <button
               key={s.player.name}
               type="button"
               onClick={() => onCompare(s)}
               className={cn(
-                "flex w-full items-center gap-3 border-b px-4 py-3 text-left last:border-b-0 hover:bg-accent/40",
-                s.player.isYou && "bg-accent/50"
+                'flex w-full items-center gap-3 border-b px-4 py-3 text-left last:border-b-0 hover:bg-accent/40',
+                s.player.isYou && 'bg-accent/50',
               )}
             >
-              <span className="w-6 shrink-0 text-center font-heading text-lg font-bold tabular-nums">{s.rank}</span>
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-muted text-[11px] font-semibold">
+              <span className="font-heading w-6 shrink-0 text-center text-lg font-bold tabular-nums">
+                {s.rank}
+              </span>
+              <span className="bg-muted grid size-9 shrink-0 place-items-center rounded-full text-[11px] font-semibold">
                 {s.player.initials}
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="truncate text-sm font-medium">
                     {s.player.name}
-                    {s.player.isYou && <span className="ml-1 text-[10px] text-muted-foreground">(you)</span>}
+                    {s.player.isYou && (
+                      <span className="text-muted-foreground ml-1 text-[10px]">(you)</span>
+                    )}
                   </span>
-                  <span className="shrink-0 font-heading text-base font-bold tabular-nums">
+                  <span className="font-heading shrink-0 text-base font-bold tabular-nums">
                     {t.correct}-{t.wrong}-{t.absent}
                   </span>
                 </span>
@@ -458,7 +470,7 @@ function DockBoard({ onCompare }: { onCompare: (s: Standing) => void }) {
                       <Dot key={o.game.id} kind={outcomeKind(o.pick, o.game.winner)} />
                     ))}
                   </span>
-                  <span className="shrink-0 text-[10px] tabular-nums text-muted-foreground">
+                  <span className="text-muted-foreground shrink-0 text-[10px] tabular-nums">
                     {Math.round(accuracy(t) * 100)}% acc · {t.points} pts
                   </span>
                 </span>
@@ -467,9 +479,9 @@ function DockBoard({ onCompare }: { onCompare: (s: Standing) => void }) {
           )
         })}
       </div>
-      <p className="px-4 pt-2 text-[10px] text-muted-foreground">
-        Weekly = {GRADED_WEEK}, the latest graded Week. Record leads, points implied. Tap a row to compare Picks vs
-        winners.
+      <p className="text-muted-foreground px-4 pt-2 text-[10px]">
+        Weekly = {GRADED_WEEK}, the latest graded Week. Record leads, points implied. Tap a row to
+        compare Picks vs winners.
       </p>
     </div>
   )
@@ -478,26 +490,26 @@ function DockBoard({ onCompare }: { onCompare: (s: Standing) => void }) {
 function CompareSheet({ standing, onClose }: { standing: Standing; onClose: () => void }) {
   const week = standing.weekly
   return (
-    <div className="absolute inset-x-0 bottom-0 z-30 flex max-h-[80%] flex-col rounded-t-2xl border-t bg-card shadow-2xl">
-      <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-muted-foreground/30" />
+    <div className="bg-card absolute inset-x-0 bottom-0 z-30 flex max-h-[80%] flex-col rounded-t-2xl border-t shadow-2xl">
+      <div className="bg-muted-foreground/30 mx-auto mt-2 h-1 w-10 shrink-0 rounded-full" />
       <div className="flex items-center justify-between px-4 pt-2">
         <div>
           <h2 className="font-heading text-lg font-semibold">{standing.player.name}</h2>
-          <p className="text-[10px] tabular-nums text-muted-foreground">
-            rank {standing.rank} · {week.correct}-{week.wrong}-{week.absent} · {Math.round(accuracy(week) * 100)}% acc ·{" "}
-            {week.points} pts
+          <p className="text-muted-foreground text-[10px] tabular-nums">
+            rank {standing.rank} · {week.correct}-{week.wrong}-{week.absent} ·{' '}
+            {Math.round(accuracy(week) * 100)}% acc · {week.points} pts
           </p>
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="rounded-full p-1 text-muted-foreground hover:bg-accent"
+          className="text-muted-foreground hover:bg-accent rounded-full p-1"
         >
           <X className="size-4" />
         </button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 pt-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-2 pb-4">
         <OutcomeList outcomes={standing.outcomes} />
       </div>
     </div>

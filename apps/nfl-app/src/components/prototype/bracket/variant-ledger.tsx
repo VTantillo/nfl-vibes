@@ -66,7 +66,7 @@ function LedgerCell({
         ) : status.kind === 'needs-repick' ? (
           <StateBadge label="Matchup changed" />
         ) : (
-          <span className="font-mono text-[11px] text-muted-foreground/40">–</span>
+          <span className="text-muted-foreground/40 font-mono text-[11px]">–</span>
         )}
         <GradeMark grade={grade} />
       </div>
@@ -124,7 +124,7 @@ export function VariantLedger({ scene, viewer, viewport }: VariantProps) {
             {option === 'ALL' ? 'All rounds' : ROUND_LABELS[option]}
           </button>
         ))}
-        <span className="ml-auto text-[10px] text-muted-foreground/60">
+        <span className="text-muted-foreground/60 ml-auto text-[10px]">
           fixed slot keys never change · Teams inside them do
         </span>
       </div>
@@ -133,7 +133,7 @@ export function VariantLedger({ scene, viewer, viewport }: VariantProps) {
         <table className="w-full min-w-[560px] border-collapse text-sm">
           <thead>
             <tr>
-              <th className="sticky left-0 z-10 min-w-[150px] bg-background p-2 text-left text-[10px] font-bold tracking-widest text-muted-foreground/70 uppercase">
+              <th className="bg-background text-muted-foreground/70 sticky left-0 z-10 min-w-[150px] p-2 text-left text-[10px] font-bold tracking-widest uppercase">
                 Slot
               </th>
               {columns.map((player) => {
@@ -151,15 +151,13 @@ export function VariantLedger({ scene, viewer, viewport }: VariantProps) {
                     <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                       {scene.key === 'done' ? (
                         <>
-                          <span className="font-mono text-[11px] font-bold">
-                            {record.pts} pts
-                          </span>
+                          <span className="font-mono text-[11px] font-bold">{record.pts} pts</span>
                           <RecordChip record={record} />
                         </>
                       ) : owes > 0 ? (
                         <StateBadge label="Matchup changed" />
                       ) : (
-                        <span className="text-[10px] text-muted-foreground/60">set</span>
+                        <span className="text-muted-foreground/60 text-[10px]">set</span>
                       )}
                     </div>
                   </th>
@@ -173,12 +171,10 @@ export function VariantLedger({ scene, viewer, viewport }: VariantProps) {
               const open = openSlot === slot.id
               return (
                 <Fragment key={slot.id}>
-                  <tr
-                    className={cn('border-t border-border', open && 'bg-foreground/[0.03]')}
-                  >
+                  <tr className={cn('border-t border-border', open && 'bg-foreground/[0.03]')}>
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 border-t border-border bg-background p-2 text-left align-top font-normal"
+                      className="border-border bg-background sticky left-0 z-10 border-t p-2 text-left align-top font-normal"
                     >
                       <button
                         type="button"
@@ -186,7 +182,7 @@ export function VariantLedger({ scene, viewer, viewport }: VariantProps) {
                         className="text-left"
                       >
                         <span className="block truncate text-xs font-medium">{slot.label}</span>
-                        <span className="block font-mono text-[9px] text-muted-foreground/50">
+                        <span className="text-muted-foreground/50 block font-mono text-[9px]">
                           {slot.key}
                         </span>
                         {actual ? (
@@ -194,10 +190,10 @@ export function VariantLedger({ scene, viewer, viewport }: VariantProps) {
                             <TeamChip team={actual.home} size="sm" />
                             <span className="text-[9px]">/</span>
                             <TeamChip team={actual.away} size="sm" />
-                            <span className="text-[9px] text-muted-foreground/60">actual</span>
+                            <span className="text-muted-foreground/60 text-[9px]">actual</span>
                           </span>
                         ) : (
-                          <span className="text-[9px] text-muted-foreground/50">
+                          <span className="text-muted-foreground/50 text-[9px]">
                             sides projected per Player
                           </span>
                         )}
@@ -215,7 +211,10 @@ export function VariantLedger({ scene, viewer, viewport }: VariantProps) {
                   </tr>
                   {open && (
                     <tr key={`${slot.id}-detail`} className="bg-foreground/[0.02]">
-                      <td colSpan={columns.length + 1} className="border-t border-dashed border-amber-300/50 p-3">
+                      <td
+                        colSpan={columns.length + 1}
+                        className="border-t border-dashed border-amber-300/50 p-3"
+                      >
                         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                           {columns.map((player) => {
                             const revisions = scene.picks[player.id]?.[slot.id] ?? []
@@ -223,13 +222,13 @@ export function VariantLedger({ scene, viewer, viewport }: VariantProps) {
                             return (
                               <div
                                 key={player.id}
-                                className="rounded-lg border border-border bg-background p-2"
+                                className="border-border bg-background rounded-lg border p-2"
                               >
                                 <div className="flex items-center justify-between gap-2">
                                   <PlayerTag player={player} you={player.id === viewer} />
                                   <GradeMark grade={gradeOf(scene, player.id, slot.id)} />
                                 </div>
-                                <p className="mt-1 flex items-center gap-1 text-muted-foreground/70">
+                                <p className="text-muted-foreground/70 mt-1 flex items-center gap-1">
                                   <TeamChip team={home} size="sm" />
                                   <span className="text-[9px]">/</span>
                                   <TeamChip team={away} size="sm" />
@@ -238,15 +237,14 @@ export function VariantLedger({ scene, viewer, viewport }: VariantProps) {
                                   {revisions.length ? (
                                     <RevisionList revisions={revisions} />
                                   ) : (
-                                    <p className="text-xs text-muted-foreground/60">
+                                    <p className="text-muted-foreground/60 text-xs">
                                       Absent — no Pick, not counted
                                     </p>
                                   )}
                                   {revisions.length > 0 &&
-                                    historyLabelOf(revisions[revisions.length - 1]) ===
-                                      'Current' &&
+                                    historyLabelOf(revisions[revisions.length - 1]) === 'Current' &&
                                     revisions.length === 1 && (
-                                      <p className="mt-0.5 text-[9px] text-muted-foreground/50">
+                                      <p className="text-muted-foreground/50 mt-0.5 text-[9px]">
                                         Initial Picks — never changed
                                       </p>
                                     )}
@@ -265,7 +263,7 @@ export function VariantLedger({ scene, viewer, viewport }: VariantProps) {
         </table>
       </div>
 
-      <p className="mt-6 text-center text-[10px] text-muted-foreground/50">
+      <p className="text-muted-foreground/50 mt-6 text-center text-[10px]">
         tap a slot row to expand the League&rsquo;s full Pick History on it
       </p>
     </div>

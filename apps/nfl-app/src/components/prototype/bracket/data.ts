@@ -69,18 +69,102 @@ export type Slot = {
 }
 
 export const SLOTS: Slot[] = [
-  { id: 'AFC:WC:2-7', conf: 'AFC', round: 'WC', label: 'AFC · Wild Card · 2 vs 7', short: '2v7', key: '2026:POST:AFC:WC:2-7' },
-  { id: 'AFC:WC:3-6', conf: 'AFC', round: 'WC', label: 'AFC · Wild Card · 3 vs 6', short: '3v6', key: '2026:POST:AFC:WC:3-6' },
-  { id: 'AFC:WC:4-5', conf: 'AFC', round: 'WC', label: 'AFC · Wild Card · 4 vs 5', short: '4v5', key: '2026:POST:AFC:WC:4-5' },
-  { id: 'NFC:WC:2-7', conf: 'NFC', round: 'WC', label: 'NFC · Wild Card · 2 vs 7', short: '2v7', key: '2026:POST:NFC:WC:2-7' },
-  { id: 'NFC:WC:3-6', conf: 'NFC', round: 'WC', label: 'NFC · Wild Card · 3 vs 6', short: '3v6', key: '2026:POST:NFC:WC:3-6' },
-  { id: 'NFC:WC:4-5', conf: 'NFC', round: 'WC', label: 'NFC · Wild Card · 4 vs 5', short: '4v5', key: '2026:POST:NFC:WC:4-5' },
-  { id: 'AFC:DIV:1', conf: 'AFC', round: 'DIV', label: 'AFC · Divisional · No. 1 seed', short: 'DIV 1', key: '2026:POST:AFC:DIV:1' },
-  { id: 'AFC:DIV:2', conf: 'AFC', round: 'DIV', label: 'AFC · Divisional · other', short: 'DIV 2', key: '2026:POST:AFC:DIV:2' },
-  { id: 'NFC:DIV:1', conf: 'NFC', round: 'DIV', label: 'NFC · Divisional · No. 1 seed', short: 'DIV 1', key: '2026:POST:NFC:DIV:1' },
-  { id: 'NFC:DIV:2', conf: 'NFC', round: 'DIV', label: 'NFC · Divisional · other', short: 'DIV 2', key: '2026:POST:NFC:DIV:2' },
-  { id: 'AFC:CONF', conf: 'AFC', round: 'CONF', label: 'AFC Championship', short: 'CONF', key: '2026:POST:AFC:CONF' },
-  { id: 'NFC:CONF', conf: 'NFC', round: 'CONF', label: 'NFC Championship', short: 'CONF', key: '2026:POST:NFC:CONF' },
+  {
+    id: 'AFC:WC:2-7',
+    conf: 'AFC',
+    round: 'WC',
+    label: 'AFC · Wild Card · 2 vs 7',
+    short: '2v7',
+    key: '2026:POST:AFC:WC:2-7',
+  },
+  {
+    id: 'AFC:WC:3-6',
+    conf: 'AFC',
+    round: 'WC',
+    label: 'AFC · Wild Card · 3 vs 6',
+    short: '3v6',
+    key: '2026:POST:AFC:WC:3-6',
+  },
+  {
+    id: 'AFC:WC:4-5',
+    conf: 'AFC',
+    round: 'WC',
+    label: 'AFC · Wild Card · 4 vs 5',
+    short: '4v5',
+    key: '2026:POST:AFC:WC:4-5',
+  },
+  {
+    id: 'NFC:WC:2-7',
+    conf: 'NFC',
+    round: 'WC',
+    label: 'NFC · Wild Card · 2 vs 7',
+    short: '2v7',
+    key: '2026:POST:NFC:WC:2-7',
+  },
+  {
+    id: 'NFC:WC:3-6',
+    conf: 'NFC',
+    round: 'WC',
+    label: 'NFC · Wild Card · 3 vs 6',
+    short: '3v6',
+    key: '2026:POST:NFC:WC:3-6',
+  },
+  {
+    id: 'NFC:WC:4-5',
+    conf: 'NFC',
+    round: 'WC',
+    label: 'NFC · Wild Card · 4 vs 5',
+    short: '4v5',
+    key: '2026:POST:NFC:WC:4-5',
+  },
+  {
+    id: 'AFC:DIV:1',
+    conf: 'AFC',
+    round: 'DIV',
+    label: 'AFC · Divisional · No. 1 seed',
+    short: 'DIV 1',
+    key: '2026:POST:AFC:DIV:1',
+  },
+  {
+    id: 'AFC:DIV:2',
+    conf: 'AFC',
+    round: 'DIV',
+    label: 'AFC · Divisional · other',
+    short: 'DIV 2',
+    key: '2026:POST:AFC:DIV:2',
+  },
+  {
+    id: 'NFC:DIV:1',
+    conf: 'NFC',
+    round: 'DIV',
+    label: 'NFC · Divisional · No. 1 seed',
+    short: 'DIV 1',
+    key: '2026:POST:NFC:DIV:1',
+  },
+  {
+    id: 'NFC:DIV:2',
+    conf: 'NFC',
+    round: 'DIV',
+    label: 'NFC · Divisional · other',
+    short: 'DIV 2',
+    key: '2026:POST:NFC:DIV:2',
+  },
+  {
+    id: 'AFC:CONF',
+    conf: 'AFC',
+    round: 'CONF',
+    label: 'AFC Championship',
+    short: 'CONF',
+    key: '2026:POST:AFC:CONF',
+  },
+  {
+    id: 'NFC:CONF',
+    conf: 'NFC',
+    round: 'CONF',
+    label: 'NFC Championship',
+    short: 'CONF',
+    key: '2026:POST:NFC:CONF',
+  },
   { id: 'SB', conf: 'NFL', round: 'SB', label: 'Super Bowl', short: 'SB', key: '2026:POST:SB' },
 ]
 
@@ -238,7 +322,10 @@ const picking: Scene = {
       'AFC:DIV:2': [rev('BUF', 'Dec 9')],
       'NFC:DIV:1': [rev('DET', 'Dec 9')],
       'NFC:DIV:2': [rev('PHI', 'Dec 9')],
-      'AFC:CONF': [rev('KC', 'Dec 12', { reason: 'player_changed_pick', at: 'Dec 12' }), rev('BUF', 'Dec 12')],
+      'AFC:CONF': [
+        rev('KC', 'Dec 12', { reason: 'player_changed_pick', at: 'Dec 12' }),
+        rev('BUF', 'Dec 12'),
+      ],
       'NFC:CONF': [rev('DET', 'Dec 9')],
       SB: [rev('DET', 'Dec 10')],
     },
@@ -246,7 +333,10 @@ const picking: Scene = {
     jesse: {
       'AFC:WC:2-7': [rev('KC', 'Dec 8')],
       'AFC:WC:3-6': [rev('BUF', 'Dec 8')],
-      'AFC:WC:4-5': [rev('LAC', 'Dec 8', { reason: 'player_changed_pick', at: 'Dec 10' }), rev('DEN', 'Dec 10')],
+      'AFC:WC:4-5': [
+        rev('LAC', 'Dec 8', { reason: 'player_changed_pick', at: 'Dec 10' }),
+        rev('DEN', 'Dec 10'),
+      ],
       'NFC:WC:2-7': [rev('DET', 'Dec 8')],
       'NFC:WC:3-6': [rev('GB', 'Dec 8')],
       'NFC:WC:4-5': [rev('SEA', 'Dec 8')],
@@ -267,7 +357,10 @@ const picking: Scene = {
       'NFC:WC:2-7': [rev('SEA', 'Dec 8')],
       'NFC:WC:3-6': [rev('TB', 'Dec 8')],
       'NFC:WC:4-5': [rev('GB', 'Dec 8')],
-      'AFC:DIV:1': [rev('DEN', 'Dec 9', { reason: 'projected_matchup_changed', at: 'Dec 13' }), rev('KC', 'Dec 14')],
+      'AFC:DIV:1': [
+        rev('DEN', 'Dec 9', { reason: 'projected_matchup_changed', at: 'Dec 13' }),
+        rev('KC', 'Dec 14'),
+      ],
       'AFC:DIV:2': [rev('BUF', 'Dec 9')],
       'NFC:DIV:1': [rev('DET', 'Dec 9')],
       'NFC:DIV:2': [rev('TB', 'Dec 9')],
@@ -297,7 +390,10 @@ const picking: Scene = {
       'AFC:WC:3-6': [], // Absent
       'AFC:WC:4-5': [rev('LAC', 'Dec 8')],
       'NFC:WC:2-7': [rev('PHI', 'Dec 8')],
-      'NFC:WC:3-6': [rev('SEA', 'Dec 8', { reason: 'administrator_changed_pick', at: 'Dec 11' }), rev('TB', 'Dec 11')],
+      'NFC:WC:3-6': [
+        rev('SEA', 'Dec 8', { reason: 'administrator_changed_pick', at: 'Dec 11' }),
+        rev('TB', 'Dec 11'),
+      ],
       'NFC:WC:4-5': [rev('GB', 'Dec 8')],
       'AFC:DIV:1': [rev('KC', 'Dec 9')],
       'AFC:DIV:2': [],
@@ -386,12 +482,18 @@ const fieldset: Scene = {
     // Jesse's field was nowhere near the real one: every AFC slot and his
     // Super Bowl Pick invalidated on Jan 3; he has re-picked only one.
     jesse: {
-      'AFC:WC:2-7': [rev('KC', 'Dec 8', { reason: 'projected_matchup_changed', at: 'Jan 3' }), rev('BUF', 'Jan 4')],
+      'AFC:WC:2-7': [
+        rev('KC', 'Dec 8', { reason: 'projected_matchup_changed', at: 'Jan 3' }),
+        rev('BUF', 'Jan 4'),
+      ],
       'AFC:WC:3-6': [rev('BUF', 'Dec 8', { reason: 'projected_matchup_changed', at: 'Jan 3' })],
       'AFC:WC:4-5': [rev('DEN', 'Dec 10', { reason: 'projected_matchup_changed', at: 'Jan 3' })],
       'NFC:WC:2-7': [rev('DET', 'Dec 8', { reason: 'projected_matchup_changed', at: 'Jan 3' })],
       'NFC:WC:3-6': [rev('GB', 'Dec 8')], // his 3-6 happened to match: survived
-      'NFC:WC:4-5': [rev('SEA', 'Dec 8', { reason: 'projected_matchup_changed', at: 'Jan 3' }), rev('GB', 'Jan 4')],
+      'NFC:WC:4-5': [
+        rev('SEA', 'Dec 8', { reason: 'projected_matchup_changed', at: 'Jan 3' }),
+        rev('GB', 'Jan 4'),
+      ],
       'AFC:DIV:1': [rev('BAL', 'Dec 9', { reason: 'projected_matchup_changed', at: 'Jan 3' })],
       'AFC:DIV:2': [rev('KC', 'Dec 9', { reason: 'projected_matchup_changed', at: 'Jan 3' })],
       'NFC:DIV:1': [rev('PHI', 'Dec 9')], // survived: PHI hosts his projected
@@ -493,17 +595,10 @@ export function currentOf(revisions: Revision[] | undefined): Revision | undefin
   return revisions?.find((item) => !item.out)
 }
 
-export function matchupOf(
-  scene: Scene,
-  playerId: PlayerId,
-  slotId: SlotId,
-): [Side, Side] {
+export function matchupOf(scene: Scene, playerId: PlayerId, slotId: SlotId): [Side, Side] {
   const actual = scene.actual[slotId]
   const projected = scene.projected[playerId]?.[slotId]
-  return [
-    actual?.home ?? projected?.[0] ?? undefined,
-    actual?.away ?? projected?.[1] ?? undefined,
-  ]
+  return [actual?.home ?? projected?.[0] ?? undefined, actual?.away ?? projected?.[1] ?? undefined]
 }
 
 export function slotStatus(
@@ -520,11 +615,7 @@ export function slotStatus(
   return { kind: 'absent' }
 }
 
-export function gradeOf(
-  scene: Scene,
-  playerId: PlayerId,
-  slotId: SlotId,
-): 1 | 0 | null {
+export function gradeOf(scene: Scene, playerId: PlayerId, slotId: SlotId): 1 | 0 | null {
   const winner = scene.actual[slotId]?.winner
   if (!winner) return null
   const current = currentOf(scene.picks[playerId]?.[slotId])
@@ -557,6 +648,5 @@ export function historyLabelOf(revision: Revision): string {
 }
 
 export function repickCount(scene: Scene, playerId: PlayerId): number {
-  return SLOTS.filter((slot) => slotStatus(scene, playerId, slot.id).kind === 'needs-repick')
-    .length
+  return SLOTS.filter((slot) => slotStatus(scene, playerId, slot.id).kind === 'needs-repick').length
 }

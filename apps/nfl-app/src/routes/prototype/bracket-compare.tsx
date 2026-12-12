@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+
 // PROTOTYPE (throwaway) — /prototype/bracket-compare
 // Three variants (Duel / Ledger / Wall) of the Bracket comparison surface,
 // switchable via ?variant=, answering "how should a Player compare their
@@ -62,7 +63,7 @@ function BracketComparePrototype() {
   const variantProps = { scene, viewer, viewport }
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="bg-background text-foreground min-h-screen">
       <BracketHarness
         scene={sceneKey}
         viewer={viewer}

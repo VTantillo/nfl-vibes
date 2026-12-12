@@ -4,7 +4,7 @@ status: accepted
 
 # Hosting on Vercel with Turso Cloud
 
-Revisiting [Settle hosting, identity, and runtime shape](https://github.com/VTantillo/nfl-vibes/issues/10) after hands-on Cloudflare/D1 friction, the app's home is **Vercel** paired with **Turso Cloud** (libSQL/SQLite), superseding [ADR 0003](./0003-cloudflare-workers-d1.md). TanStack Start deploys to Vercel through the official `nitro/vite` plugin (`nitro()`) on Vercel's default Node.js runtime (Fluid compute), while `@libsql/client` + `drizzle-orm/libsql` talk to Turso Cloud in production and a local SQLite file in development and tests. SQLite-the-dialect, the natural-keyed schema, and every domain decision stand: [ADR 0001](./0001-sqlite.md)'s *no-server-to-run* rationale remains superseded by hosted SQLite, now Turso Cloud instead of D1.
+Revisiting [Settle hosting, identity, and runtime shape](https://github.com/VTantillo/nfl-vibes/issues/10) after hands-on Cloudflare/D1 friction, the app's home is **Vercel** paired with **Turso Cloud** (libSQL/SQLite), superseding [ADR 0003](./0003-cloudflare-workers-d1.md). TanStack Start deploys to Vercel through the official `nitro/vite` plugin (`nitro()`) on Vercel's default Node.js runtime (Fluid compute), while `@libsql/client` + `drizzle-orm/libsql` talk to Turso Cloud in production and a local SQLite file in development and tests. SQLite-the-dialect, the natural-keyed schema, and every domain decision stand: [ADR 0001](./0001-sqlite.md)'s _no-server-to-run_ rationale remains superseded by hosted SQLite, now Turso Cloud instead of D1.
 
 ## Considered Options
 

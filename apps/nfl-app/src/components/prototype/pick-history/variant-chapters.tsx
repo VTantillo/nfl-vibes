@@ -17,6 +17,8 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { cn } from '@/lib/utils'
+
 import {
   PLAYERS,
   RAW_PICKS,
@@ -32,17 +34,10 @@ import {
   type SectionKey,
   type Viewport,
 } from './data'
-import { cn } from '@/lib/utils'
 
 type FilterKind = 'all' | 'changes' | 'cascades' | 'admin'
 
-export function VariantChapters({
-  viewer,
-  viewport,
-}: {
-  viewer: PlayerId
-  viewport: Viewport
-}) {
+export function VariantChapters({ viewer, viewport }: { viewer: PlayerId; viewport: Viewport }) {
   const [selectedPlayer, setSelectedPlayer] = useState<PlayerId>(viewer)
   const [sectionFilter, setSectionFilter] = useState<SectionKey | 'ALL'>('ALL')
   const [kindFilter, setKindFilter] = useState<FilterKind>('all')
@@ -56,14 +51,8 @@ export function VariantChapters({
     setSheetChainGameId(null)
   }, [viewer])
 
-  const allGroups = useMemo(
-    () => deriveRevisionGroups(RAW_PICKS, selectedPlayer),
-    [selectedPlayer],
-  )
-  const chains = useMemo(
-    () => deriveGameChains(RAW_PICKS, selectedPlayer),
-    [selectedPlayer],
-  )
+  const allGroups = useMemo(() => deriveRevisionGroups(RAW_PICKS, selectedPlayer), [selectedPlayer])
+  const chains = useMemo(() => deriveGameChains(RAW_PICKS, selectedPlayer), [selectedPlayer])
 
   const filteredGroups = useMemo(() => {
     return allGroups
@@ -79,7 +68,7 @@ export function VariantChapters({
 
   const activeGroup: DerivedRevisionGroup | null =
     allGroups.find((g) => g.id === sheetGroupId) ?? null
-  const activeChain = sheetChainGameId ? chains.get(sheetChainGameId) ?? null : null
+  const activeChain = sheetChainGameId ? (chains.get(sheetChainGameId) ?? null) : null
 
   const isPhone = viewport === 'phone'
   const player = PLAYERS.find((p) => p.id === selectedPlayer) ?? PLAYERS[0]
@@ -186,13 +175,7 @@ export function VariantChapters({
                 </span>
                 <div className="mt-1 flex h-2 items-center gap-0.5">
                   {secGroups.slice(0, 4).map((g) => (
-                    <span
-                      key={g.id}
-                      className={cn(
-                        'size-1.5 rounded-full',
-                        pipColor(g.label),
-                      )}
-                    />
+                    <span key={g.id} className={cn('size-1.5 rounded-full', pipColor(g.label))} />
                   ))}
                 </div>
               </button>
@@ -269,7 +252,7 @@ export function VariantChapters({
                 </div>
 
                 <div className="flex shrink-0 items-center gap-1.5">
-                  <span className="text-[10px] tabular-nums text-stone-400">
+                  <span className="text-[10px] text-stone-400 tabular-nums">
                     {formatShortTimestamp(group.timestamp)}
                   </span>
                   <ChevronRight className="size-4 text-stone-400" />
@@ -345,7 +328,7 @@ export function VariantChapters({
                             </span>
                           )}
                         </span>
-                        <span className="text-[10px] tabular-nums text-stone-400">
+                        <span className="text-[10px] text-stone-400 tabular-nums">
                           {formatShortTimestamp(rev.createdAt)}
                         </span>
                       </div>
@@ -378,16 +361,12 @@ export function VariantChapters({
                           {item.game.slotLabel}
                         </p>
                         {item.reason && (
-                          <p className="text-[11px] text-stone-500">
-                            {REASON_COPY[item.reason]}
-                          </p>
+                          <p className="text-[11px] text-stone-500">{REASON_COPY[item.reason]}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 font-mono text-xs">
                         {item.oldPick && (
-                          <span className="text-stone-400 line-through">
-                            {item.oldPick.teamId}
-                          </span>
+                          <span className="text-stone-400 line-through">{item.oldPick.teamId}</span>
                         )}
                         {item.oldPick && item.newPick && (
                           <ArrowRight className="size-3 text-stone-400" />

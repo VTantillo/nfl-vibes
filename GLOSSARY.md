@@ -83,7 +83,7 @@ _Avoid_: My standings
 
 **Playoff Projection**:
 The playoff field and seeding derived from a player's Projected Standings, with NFL tiebreakers applied to the predicted records. Updates live as results arrive.
-_Avoid_: Bracket (the bracket is the *picked* postseason; the projection is the *derived* one)
+_Avoid_: Bracket (the bracket is the _picked_ postseason; the projection is the _derived_ one)
 
 **Projected Matchup**:
 The two Teams one Player currently expects to occupy a postseason Game, derived from that Player's Playoff Projection and Bracket Picks until the actual Teams are set.

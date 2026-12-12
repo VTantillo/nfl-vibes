@@ -1,9 +1,10 @@
+import { cn } from '@/lib/utils'
+
 // PROTOTYPE (throwaway) — fixture/harness controls, not part of any variant
 // design. Scenes are authored fixture states, viewer identity is switchable
 // (every Player's Bracket is League-visible at all times, per #6), and the
 // viewport toggle frames phone-first layouts for a desktop judge.
 import { PLAYERS, SCENES, type PlayerId, type SceneKey } from './data'
-import { cn } from '@/lib/utils'
 
 export function BracketHarness({
   scene,
