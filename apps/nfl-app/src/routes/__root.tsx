@@ -4,12 +4,12 @@ import {
   HeadContent,
   Scripts,
   Link,
-  useRouterState,
   createRootRouteWithContext,
 } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import { useNflDevtoolsBridge } from '@/components/devtools/use-nfl-devtools'
+import { PrototypesNavMenu } from '@/components/prototypes-nav-menu'
 import { Providers } from '@/components/providers'
 import { ThemeToggle } from '@/components/theme-toggle'
 
@@ -58,25 +58,23 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
 
 function RootComponent() {
   useNflDevtoolsBridge()
-  const pathname = useRouterState({ select: (state) => state.location.pathname })
-  const isPrototype = pathname.startsWith('/prototype/')
 
   return (
     <RootDocument>
-      {!isPrototype && (
-        <div className={'flex justify-between border-b px-8 py-2'}>
-          <div className="flex items-center gap-2">
-            <Link to="/" className="[&.active]:font-bold">
-              Home
-            </Link>
-            <Link to="/about" className="[&.active]:font-bold">
-              About
-            </Link>
-          </div>
+      <nav aria-label="Primary" className="flex items-center justify-between border-b px-8 py-2">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/"
+            className="text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-ring inline-flex h-8 items-center rounded-(--ui-radius) px-2 py-1 text-base font-normal select-none focus-visible:outline-2 focus-visible:outline-offset-2 [&.active]:font-bold"
+          >
+            Home
+          </Link>
 
-          <ThemeToggle />
+          <PrototypesNavMenu />
         </div>
-      )}
+
+        <ThemeToggle />
+      </nav>
       <Outlet />
     </RootDocument>
   )

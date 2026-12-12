@@ -10,7 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AboutRouteImport } from './routes/about'
 import { Route as JoinTokenRouteImport } from './routes/join/$token'
 import { Route as LeaguesLeagueIdRouteImport } from './routes/leagues/$leagueId'
 import { Route as PrototypeAdminEditorRouteImport } from './routes/prototype/admin-editor'
@@ -23,11 +22,6 @@ import { Route as PrototypeWeeklyScreensRouteImport } from './routes/prototype/w
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinTokenRoute = JoinTokenRouteImport.update({
@@ -74,7 +68,6 @@ const PrototypeWeeklyScreensRoute = PrototypeWeeklyScreensRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
   '/join/$token': typeof JoinTokenRoute
   '/leagues/$leagueId': typeof LeaguesLeagueIdRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
@@ -86,7 +79,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
   '/join/$token': typeof JoinTokenRoute
   '/leagues/$leagueId': typeof LeaguesLeagueIdRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
@@ -99,7 +91,6 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
   '/join/$token': typeof JoinTokenRoute
   '/leagues/$leagueId': typeof LeaguesLeagueIdRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
@@ -113,7 +104,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/about'
     | '/join/$token'
     | '/leagues/$leagueId'
     | '/prototype/admin-editor'
@@ -125,7 +115,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/about'
     | '/join/$token'
     | '/leagues/$leagueId'
     | '/prototype/admin-editor'
@@ -137,7 +126,6 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/about'
     | '/join/$token'
     | '/leagues/$leagueId'
     | '/prototype/admin-editor'
@@ -150,7 +138,6 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AboutRoute: typeof AboutRoute
   JoinTokenRoute: typeof JoinTokenRoute
   LeaguesLeagueIdRoute: typeof LeaguesLeagueIdRoute
   PrototypeAdminEditorRoute: typeof PrototypeAdminEditorRoute
@@ -168,13 +155,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join/$token': {
@@ -238,7 +218,6 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AboutRoute: AboutRoute,
   JoinTokenRoute: JoinTokenRoute,
   LeaguesLeagueIdRoute: LeaguesLeagueIdRoute,
   PrototypeAdminEditorRoute: PrototypeAdminEditorRoute,

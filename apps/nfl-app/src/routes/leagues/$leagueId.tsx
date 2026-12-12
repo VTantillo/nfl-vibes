@@ -199,7 +199,7 @@ function ResultStrip({
           key={outcome.gameId}
           title={outcomeTooltip(outcome, gameById.get(outcome.gameId))}
           className={cn(
-            compact ? 'size-2 rounded-[2px]' : 'h-2 w-3.5 rounded-[2px]',
+            compact ? 'size-2 rounded-xs' : 'h-2 w-3.5 rounded-xs',
             OUTCOME_STYLE[outcome.kind].tileClass,
           )}
         />
@@ -293,10 +293,10 @@ function GameComparisonList({
                     singleColumn ? 'py-2 first:pt-0 last:pb-0' : 'py-1',
                   )}
                 >
-                  <span className="text-muted-foreground w-[5.25rem] shrink-0 font-mono tabular-nums">
+                  <span className="text-muted-foreground w-21 shrink-0 font-mono tabular-nums">
                     {matchup}
                   </span>
-                  <span className="bg-muted text-foreground inline-flex min-w-[3rem] shrink-0 items-center justify-center px-1.5 py-0.5 font-mono font-semibold tabular-nums">
+                  <span className="bg-muted text-foreground inline-flex min-w-12 shrink-0 items-center justify-center px-1.5 py-0.5 font-mono font-semibold tabular-nums">
                     {outcome.pickedTeamId ?? '—'}
                   </span>
                   <OutcomeMark kind={outcome.kind} />
@@ -411,7 +411,7 @@ function LeagueLeaderboardView({ data, onSelectWeek }: LeagueLeaderboardViewProp
             }}
             className="border-border bg-muted relative inline-flex items-center border p-0.5 text-sm"
           >
-            <SegmentedControlIndicator className="bg-primary pointer-events-none absolute top-[var(--segmented-control-indicator-top)] left-[var(--segmented-control-indicator-left)] h-[var(--segmented-control-indicator-height)] w-[var(--segmented-control-indicator-width)] transition-all duration-150 not-data-visible:hidden" />
+            <SegmentedControlIndicator className="bg-primary pointer-events-none absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) transition-all duration-150 not-data-visible:hidden" />
             <SegmentedControlItem
               value="weekly"
               className="data-checked:text-primary-foreground data-unchecked:text-muted-foreground data-unchecked:hover:text-foreground relative z-10 px-3.5 py-1.5 text-xs font-semibold tracking-wide uppercase transition-colors"
@@ -444,7 +444,7 @@ function LeagueLeaderboardView({ data, onSelectWeek }: LeagueLeaderboardViewProp
                   }
                 }}
               >
-                <SelectTrigger className="border-input bg-background text-foreground inline-flex h-9 min-w-[8.5rem] items-center justify-between gap-2 border px-3 text-xs font-semibold">
+                <SelectTrigger className="border-input bg-background text-foreground inline-flex h-9 min-w-34 items-center justify-between gap-2 border px-3 text-xs font-semibold">
                   <SelectValue />
                   <ChevronDown
                     className="text-muted-foreground size-3.5 shrink-0"
@@ -541,7 +541,7 @@ function LeagueLeaderboardView({ data, onSelectWeek }: LeagueLeaderboardViewProp
                       </span>
                     </span>
                     <ChevronDown
-                      className="text-muted-foreground size-4 shrink-0 transition-transform duration-150 [[data-open]_&]:rotate-180"
+                      className="text-muted-foreground size-4 shrink-0 transition-transform duration-150 in-data-open:rotate-180"
                       aria-hidden="true"
                     />
                   </AccordionTrigger>
