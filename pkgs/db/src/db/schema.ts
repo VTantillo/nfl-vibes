@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core'
+import { sqliteTable, text, integer, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 // const timestamps = {
 //   createdAt: integer('created_at', { mode: 'timestamp' })
@@ -91,29 +91,37 @@ export const dbPlayer = sqliteTable('player', {
 export type Player = typeof dbPlayer.$inferSelect
 export type NewPlayer = typeof dbPlayer.$inferInsert
 
-export const dbPick = sqliteTable('pick', {
-  id: text('id').primaryKey().notNull(),
-  playerId: text('player_id')
-    .references(() => dbPlayer.id, {
-      onDelete: 'cascade',
-    })
-    .notNull(),
-  gameId: text('game_id')
-    .references(() => dbRefGame.id, {
-      onDelete: 'cascade',
-    })
-    .notNull(),
-  teamId: text('team_id')
-    .references(() => dbRefTeam.id, {
-      onDelete: 'cascade',
-    })
-    .notNull(),
-  createdAt: integer('created_at', { mode: 'timestamp' })
-    .default(sql`(unixepoch())`)
-    .notNull(),
-  invalidatedAt: integer('invalidated_at', { mode: 'timestamp' }),
-  invalidatedReason: text('invalidated_reason'),
-})
+export const dbPick = sqliteTable(
+  'pick',
+  {
+    id: text('id').primaryKey().notNull(),
+    playerId: text('player_id')
+      .references(() => dbPlayer.id, {
+        onDelete: 'cascade',
+      })
+      .notNull(),
+    gameId: text('game_id')
+      .references(() => dbRefGame.id, {
+        onDelete: 'cascade',
+      })
+      .notNull(),
+    teamId: text('team_id')
+      .references(() => dbRefTeam.id, {
+        onDelete: 'cascade',
+      })
+      .notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .default(sql`(unixepoch())`)
+      .notNull(),
+    invalidatedAt: integer('invalidated_at', { mode: 'timestamp' }),
+    invalidatedReason: text('invalidated_reason'),
+  },
+  (table) => [
+    uniqueIndex('pick_current_player_game')
+      .on(table.playerId, table.gameId)
+      .where(sql`${table.invalidatedAt} is null`),
+  ],
+)
 export type Pick = typeof dbPick.$inferSelect
 export type NewPick = typeof dbPick.$inferInsert
 

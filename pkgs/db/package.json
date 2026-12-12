@@ -16,6 +16,7 @@
     "db:picks:prod": "bun --env-file=.env.turso src/scripts/seedPicks.ts",
     "db:results": "bun src/scripts/seedResults.ts",
     "db:results:prod": "bun --env-file=.env.turso src/scripts/seedResults.ts",
+    "test": "bun test",
     "typecheck": "bun check"
   },
   "dependencies": {
