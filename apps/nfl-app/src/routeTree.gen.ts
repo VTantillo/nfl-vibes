@@ -9,8 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AboutRouteImport } from './routes/about'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as JoinTokenRouteImport } from './routes/join/$token'
 import { Route as LeaguesLeagueIdRouteImport } from './routes/leagues/$leagueId'
 import { Route as PrototypeAdminEditorRouteImport } from './routes/prototype/admin-editor'
@@ -50,11 +50,12 @@ const PrototypeBracketCompareRoute = PrototypeBracketCompareRouteImport.update({
   path: '/prototype/bracket-compare',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PrototypeMembershipScreensRoute = PrototypeMembershipScreensRouteImport.update({
-  id: '/prototype/membership-screens',
-  path: '/prototype/membership-screens',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const PrototypeMembershipScreensRoute =
+  PrototypeMembershipScreensRouteImport.update({
+    id: '/prototype/membership-screens',
+    path: '/prototype/membership-screens',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PrototypePhoneScreensRoute = PrototypePhoneScreensRouteImport.update({
   id: '/prototype/phone-screens',
   path: '/prototype/phone-screens',
@@ -251,9 +252,8 @@ export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
 
-import type { createStart } from '@tanstack/react-start'
-
 import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
 declare module '@tanstack/react-start' {
   interface Register {
     ssr: true
