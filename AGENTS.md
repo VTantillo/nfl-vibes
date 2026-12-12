@@ -17,3 +17,7 @@ Single-context: `GLOSSARY.md` at the repo root, ADRs in `docs/adr/`. See `docs/a
 ### ui-sdk
 
 Before using ui-sdk in `apps/nfl-app`, follow the ui-sdk skill if it's installed, and read `apps/nfl-app/node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `apps/nfl-app/node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.
+
+### Commits
+
+Implementing a ticket ends with the work staged and reported to VTantillo for feedback — what changed and how it was verified. The commit lands only after approval, with unrelated in-flight changes kept out of it.
