@@ -12,6 +12,7 @@
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "typecheck": "tsc --noEmit --project tsconfig.app.json --runExternalCode",
+    "test": "bun test",
     "preview": "vite preview"
   },
   "dependencies": {
