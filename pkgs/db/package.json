@@ -8,6 +8,8 @@
     "db:push": "drizzle-kit push",
     "db:push:prod": "bun --env-file=.env.turso x drizzle-kit push",
     "db:drop": "drizzle-kit drop",
+    "db:clear": "bun src/scripts/clear.ts",
+    "db:clear:prod": "bun --env-file=.env.turso src/scripts/clear.ts",
     "db:reset": "bun src/scripts/reset.ts",
     "db:reset:prod": "bun --env-file=.env.turso src/scripts/reset.ts",
     "db:seed": "bun src/scripts/seed.ts",

@@ -52,7 +52,9 @@ describe('launch invite seeding', () => {
     const url = `file:${join(tmpDir, 'invite-seed.db')}`
 
     await runScript('db:push', url)
-    seedStdout = await runScript('db:seed', url)
+    seedStdout = await runScript('db:seed', url, {
+      INVITE_SEED_SECRET: 'test-invite-seed-secret',
+    })
 
     client = createClient({ url })
     db = drizzle({ client })

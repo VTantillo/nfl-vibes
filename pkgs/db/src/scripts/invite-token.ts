@@ -17,12 +17,30 @@ export async function sha256Hex(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-export async function createInviteToken(playerId: string): Promise<{
+async function deriveDeterministicSecret(seedSecret: string, playerId: string): Promise<string> {
+  const encoder = new TextEncoder()
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(seedSecret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  )
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(`invite:${playerId}`))
+  return bytesToBase64Url(new Uint8Array(signature))
+}
+
+export async function createInviteToken(
+  playerId: string,
+  seedSecret?: string,
+): Promise<{
   token: string
   secretHash: string
 }> {
   const locator = bytesToBase64Url(new TextEncoder().encode(playerId))
-  const secret = generateRandomSecret(32)
+  const secret = seedSecret
+    ? await deriveDeterministicSecret(seedSecret, playerId)
+    : generateRandomSecret(32)
   const secretHash = await sha256Hex(secret)
   return {
     token: `${locator}.${secret}`,

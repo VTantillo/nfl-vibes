@@ -15,42 +15,62 @@ import { dbDivisions, dbDivisionTeams, dbTeams } from './ref-data'
 // import { dbGameResults } from './results'
 import { dbGames, dbPostSeasonGames } from './schedule'
 
+type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+export async function prepareSeededInvites() {
+  const seedSecret = process.env.INVITE_SEED_SECRET?.trim()
+  if (!seedSecret) {
+    throw new Error(
+      'INVITE_SEED_SECRET is not set. Add INVITE_SEED_SECRET=<secret> to .env (or .env.turso) so invite links stay stable across resets.',
+    )
+  }
+
+  return Promise.all(
+    dbPlayers.map(async (player) => {
+      const { token, secretHash } = await createInviteToken(player.id, seedSecret)
+      const user = launchUserSlugs
+        .map((slug) => dbLaunchUsers[slug])
+        .find((candidate) => candidate.id === player.userId)
+      return {
+        displayName: user?.displayName ?? player.userId,
+        path: `/join/${token}`,
+        playerRow: { ...player, inviteTokenHash: secretHash },
+      }
+    }),
+  )
+}
+
+export async function seedBase(
+  tx: DbTx,
+  seededInvites: Awaited<ReturnType<typeof prepareSeededInvites>>,
+) {
+  await tx.insert(dbRefTeam).values(Object.values(dbTeams)).run()
+  await tx.insert(dbRefDivision).values(Object.values(dbDivisions)).run()
+  await tx.insert(dbRefDivisionTeam).values(Object.values(dbDivisionTeams)).run()
+
+  await tx.insert(dbRefGame).values(dbGames).run()
+  await tx.insert(dbRefGame).values(dbPostSeasonGames).run()
+
+  // await tx.insert(dbGameResult).values(dbGameResults).run()
+
+  await tx
+    .insert(dbUser)
+    .values(launchUserSlugs.map((slug) => dbLaunchUsers[slug]))
+    .run()
+
+  await tx.insert(dbLeague).values(dbOurLeague).run()
+  await tx
+    .insert(dbPlayer)
+    .values(seededInvites.map((entry) => entry.playerRow))
+    .run()
+}
+
 async function main() {
   try {
-    const seededInvites = await Promise.all(
-      dbPlayers.map(async (player) => {
-        const { token, secretHash } = await createInviteToken(player.id)
-        const user = launchUserSlugs
-          .map((slug) => dbLaunchUsers[slug])
-          .find((candidate) => candidate.id === player.userId)
-        return {
-          displayName: user?.displayName ?? player.userId,
-          path: `/join/${token}`,
-          playerRow: { ...player, inviteTokenHash: secretHash },
-        }
-      }),
-    )
+    const seededInvites = await prepareSeededInvites()
 
     await db.transaction(async (tx) => {
-      await tx.insert(dbRefTeam).values(Object.values(dbTeams)).run()
-      await tx.insert(dbRefDivision).values(Object.values(dbDivisions)).run()
-      await tx.insert(dbRefDivisionTeam).values(Object.values(dbDivisionTeams)).run()
-
-      await tx.insert(dbRefGame).values(dbGames).run()
-      await tx.insert(dbRefGame).values(dbPostSeasonGames).run()
-
-      // await tx.insert(dbGameResult).values(dbGameResults).run()
-
-      await tx
-        .insert(dbUser)
-        .values(launchUserSlugs.map((slug) => dbLaunchUsers[slug]))
-        .run()
-
-      await tx.insert(dbLeague).values(dbOurLeague).run()
-      await tx
-        .insert(dbPlayer)
-        .values(seededInvites.map((entry) => entry.playerRow))
-        .run()
+      await seedBase(tx, seededInvites)
     })
 
     console.log('DB has been seeded')
@@ -64,4 +84,6 @@ async function main() {
   }
 }
 
-main()
+if (import.meta.main) {
+  main()
+}
