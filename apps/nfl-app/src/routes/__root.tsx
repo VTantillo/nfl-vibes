@@ -30,7 +30,6 @@ export const Route = createRootRouteWithContext<{
         title: 'NFL Vibes',
       },
     ],
-
     links: [
       {
         rel: 'stylesheet',
