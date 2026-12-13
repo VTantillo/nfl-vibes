@@ -77,6 +77,13 @@ function RootComponent() {
             Picks
           </Link>
 
+          <Link
+            to="/standings"
+            className="text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-ring inline-flex h-8 items-center rounded-(--ui-radius) px-2 py-1 text-base font-normal select-none focus-visible:outline-2 focus-visible:outline-offset-2 [&.active]:font-bold"
+          >
+            Standings
+          </Link>
+
           <PrototypesNavMenu />
         </div>
 
