@@ -7,7 +7,7 @@ import { createClient } from '@libsql/client'
 import type { Client } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
 
-import { dbPlayer, dbUser } from '../src/db/schema'
+import { dbPlayer, dbUser, dbUserSession } from '../src/db/schema'
 
 const pkgRoot = join(import.meta.dir, '..')
 
@@ -88,8 +88,7 @@ describe('launch invite seeding', () => {
     }
 
     expect(seenPlayerIds.size).toBe(5)
-    for (const user of users) {
-      expect(user.authTokenHash).toBeNull()
-    }
+    const sessions = await db.select().from(dbUserSession)
+    expect(sessions).toHaveLength(0)
   })
 })

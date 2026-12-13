@@ -3,7 +3,7 @@
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
-import { ArrowRight, Check, Link2, Trophy, X } from 'lucide-react'
+import { ArrowRight, Link2, Trophy, X } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 
 import type { JoinRenderState, JoinSubmitResponse } from '@/lib/join-handlers'
@@ -71,10 +71,10 @@ export function InviteEntryView({ state, onSubmit, onEntered }: InviteEntryViewP
   if (viewState.status === 'used') {
     return (
       <InviteMessageCard
-        icon={<Check className="size-6" aria-hidden="true" />}
-        eyebrow="Invite Link already opened"
-        title="This invite has already been used"
-        body={`If this isn't the browser you used before, ask ${viewState.ownerName} to re-issue your Invite Link. Your Picks and Record will stay intact.`}
+        icon={<X className="size-6" aria-hidden="true" />}
+        eyebrow="Invite Link replaced"
+        title="This invite link is no longer active"
+        body={`Ask ${viewState.ownerName} to send your latest Invite Link. Your Picks and Record will stay intact.`}
       />
     )
   }
@@ -193,10 +193,7 @@ export function InviteEntryView({ state, onSubmit, onEntered }: InviteEntryViewP
               className="border-destructive/40 bg-destructive/10 text-foreground border p-3 text-sm"
             >
               This browser already belongs to a Player in {alreadyPlayer.leagueName}.{' '}
-              <a
-                href={`/leagues/${alreadyPlayer.leagueId}`}
-                className="font-semibold underline underline-offset-4"
-              >
+              <a href="/" className="font-semibold underline underline-offset-4">
                 Open your League
               </a>
             </div>
@@ -214,7 +211,7 @@ export function InviteEntryView({ state, onSubmit, onEntered }: InviteEntryViewP
         </form>
 
         <p className="text-muted-foreground mt-5 text-center text-xs leading-relaxed">
-          This personal Invite Link binds this browser to your Player. No password, no typed code.
+          This personal Invite Link signs this browser into your Player. No password, no typed code.
         </p>
       </section>
     </main>

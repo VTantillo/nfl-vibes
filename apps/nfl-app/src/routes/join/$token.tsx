@@ -33,10 +33,7 @@ export const Route = createFileRoute('/join/$token')({
   loader: async ({ params }) => {
     const result = await loadInvite({ data: { token: params.token } })
     if (result.kind === 'redirect') {
-      throw redirect({
-        to: '/leagues/$leagueId',
-        params: { leagueId: result.leagueId },
-      })
+      throw redirect({ to: '/' })
     }
     return result.state
   },
@@ -53,8 +50,8 @@ function JoinRouteComponent() {
       key={token}
       state={state}
       onSubmit={(displayName) => submitInvite({ data: { token, displayName } })}
-      onEntered={(leagueId) => {
-        void navigate({ to: '/leagues/$leagueId', params: { leagueId } })
+      onEntered={() => {
+        void navigate({ to: '/' })
       }}
     />
   )

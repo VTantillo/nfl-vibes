@@ -28,12 +28,13 @@ export async function seedLaunchFixture(db: Client) {
   await db.execute('DELETE FROM pick')
   await db.execute('DELETE FROM player')
   await db.execute('DELETE FROM league')
+  await db.execute('DELETE FROM user_session')
   await db.execute('DELETE FROM user')
 
   await db.execute({
-    sql: `INSERT INTO user (id, display_name, auth_token_hash, is_admin) VALUES
-      ('u-vic', 'Vic', NULL, 0),
-      ('u-jesse', 'Jesse', NULL, 0)`,
+    sql: `INSERT INTO user (id, display_name, is_admin) VALUES
+      ('u-vic', 'Vic', 0),
+      ('u-jesse', 'Jesse', 0)`,
     args: [],
   })
   await db.execute({

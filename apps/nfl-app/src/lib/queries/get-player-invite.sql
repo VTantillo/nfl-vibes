@@ -6,7 +6,6 @@ select
 , owner_u.display_name as owner_name
 , p.user_id as user_id
 , u.display_name as display_name
-, u.auth_token_hash as user_auth_token_hash
 , p.invite_token_hash as invite_token_hash
 from player p
 join league l on l.id = p.league_id

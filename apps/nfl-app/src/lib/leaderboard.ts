@@ -90,7 +90,7 @@ export type LeagueLeaderboardResult =
     }
 
 export type LoadLeagueLeaderboardInput = {
-  leagueId: string
+  leagueId?: string
   authCookie: string | undefined
   week?: number
   lockedWeeks?: ReadonlyArray<number>

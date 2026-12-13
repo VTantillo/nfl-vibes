@@ -35,7 +35,7 @@ export const launchUserSlugs = Object.keys(dbLaunchUsers) as Array<LaunchUserSlu
 
 export const dbOurLeague: NewLeague = {
   id: LAUNCH_LEAGUE_ID,
-  name: 'Manning men',
+  name: "We goonin' now bois",
   createdBy: dbLaunchUsers.vic.id,
 }
 

@@ -6,8 +6,7 @@ import {
   parseInviteToken,
   sha256Hex,
 } from './invite-token'
-import bindUserCredential from './queries/bind-user-credential.sql'
-import consumePlayerInvite from './queries/consume-player-invite.sql'
+import createUserSession from './queries/create-user-session.sql'
 import getLeaguePlayerByUser from './queries/get-league-player-by-user.sql'
 import getPlayerInvite from './queries/get-player-invite.sql'
 import getUserByAuthHash from './queries/get-user-by-auth-hash.sql'
@@ -106,6 +105,18 @@ export async function resolveInvite(
   const player = await getPlayerInvite.run(db, { player_id: parsed.playerId })
   if (!player) return { status: 'not_found' }
 
+  if (authCookie) {
+    const authHash = await sha256Hex(authCookie)
+    const currentUser = await getUserByAuthHash.run(db, { auth_token_hash: authHash })
+    if (currentUser?.id === player.user_id) {
+      return {
+        status: 'already_entered_same_browser',
+        leagueId: player.league_id,
+        leagueName: player.league_name,
+      }
+    }
+  }
+
   const secretHash = await sha256Hex(parsed.secret)
   if (
     player.invite_token_hash !== null &&
@@ -118,18 +129,6 @@ export async function resolveInvite(
       ownerName: player.owner_name,
       playerId: player.player_id,
       displayName: player.display_name,
-    }
-  }
-
-  if (authCookie) {
-    const authHash = await sha256Hex(authCookie)
-    const currentUser = await getUserByAuthHash.run(db, { auth_token_hash: authHash })
-    if (currentUser?.id === player.user_id) {
-      return {
-        status: 'already_entered_same_browser',
-        leagueId: player.league_id,
-        leagueName: player.league_name,
-      }
     }
   }
 
@@ -193,15 +192,6 @@ export async function enterViaInvite(
       }
 
       if (currentUserId === player.user_id) {
-        const consumed = await consumePlayerInvite.run(tx, {
-          player_id: player.player_id,
-          expected_invite_hash: expectedInviteHash,
-        })
-        if (!consumed) {
-          await tx.rollback()
-          return resolveStaleOutcome(db, input.rawToken, input.authCookie)
-        }
-
         await updateUserDisplayName.run(tx, {
           display_name: trimmedName,
           user_id: player.user_id,
@@ -210,7 +200,7 @@ export async function enterViaInvite(
         return { status: 'entered', leagueId: player.league_id, setAuthCookie: null }
       }
 
-      if (currentUserId !== null && player.user_auth_token_hash === null) {
+      if (currentUserId !== null) {
         const existingPlayer = await getLeaguePlayerByUser.run(tx, {
           league_id: player.league_id,
           user_id: currentUserId,
@@ -228,18 +218,14 @@ export async function enterViaInvite(
       const rawCredential = generateRandomSecret(32)
       const credentialHash = await sha256Hex(rawCredential)
 
-      const consumed = await consumePlayerInvite.run(tx, {
-        player_id: player.player_id,
-        expected_invite_hash: expectedInviteHash,
+      await createUserSession.run(tx, {
+        id: crypto.randomUUID(),
+        user_id: player.user_id,
+        token_hash: credentialHash,
       })
-      if (!consumed) {
-        await tx.rollback()
-        return resolveStaleOutcome(db, input.rawToken, input.authCookie)
-      }
 
-      await bindUserCredential.run(tx, {
+      await updateUserDisplayName.run(tx, {
         display_name: trimmedName,
-        auth_token_hash: credentialHash,
         user_id: player.user_id,
       })
 

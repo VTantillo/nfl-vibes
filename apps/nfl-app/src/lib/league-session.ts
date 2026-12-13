@@ -2,6 +2,7 @@ import type { Client } from '@libsql/client'
 
 import { sha256Hex } from './invite-token'
 import getLeagueSession from './queries/get-league-session.sql'
+import getUserLeagueSession from './queries/get-user-league-session.sql'
 
 export type LeagueSessionResult =
   | {
@@ -20,16 +21,20 @@ export type LeagueSessionResult =
 
 export async function loadLeagueSession(
   db: Client,
-  leagueId: string,
+  leagueId: string | undefined,
   authCookie: string | undefined,
 ): Promise<LeagueSessionResult> {
   if (!authCookie) return { status: 'unauthorized' }
 
   const authHash = await sha256Hex(authCookie)
-  const playerRow = await getLeagueSession.run(db, {
-    auth_token_hash: authHash,
-    league_id: leagueId,
-  })
+  const playerRow = leagueId
+    ? await getLeagueSession.run(db, {
+        auth_token_hash: authHash,
+        league_id: leagueId,
+      })
+    : await getUserLeagueSession.run(db, {
+        auth_token_hash: authHash,
+      })
 
   if (!playerRow) return { status: 'unauthorized' }
 

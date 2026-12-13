@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm'
-import { sqliteTable, text, integer, uniqueIndex } from 'drizzle-orm/sqlite-core'
+import { index, integer, sqliteTable, text, uniqueIndex } from 'drizzle-orm/sqlite-core'
 
 // const timestamps = {
 //   createdAt: integer('created_at', { mode: 'timestamp' })
@@ -75,7 +75,6 @@ export type NewGameResult = typeof dbGameResult.$inferInsert
 export const dbUser = sqliteTable('user', {
   id: text('id').primaryKey().notNull(),
   displayName: text('display_name').notNull(),
-  authTokenHash: text('auth_token_hash'),
   isAdmin: integer('is_admin', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at', { mode: 'timestamp' })
     .default(sql`(unixepoch())`)
@@ -87,6 +86,28 @@ export const dbUser = sqliteTable('user', {
 })
 export type User = typeof dbUser.$inferSelect
 export type NewUser = typeof dbUser.$inferInsert
+
+export const dbUserSession = sqliteTable(
+  'user_session',
+  {
+    id: text('id').primaryKey().notNull(),
+    userId: text('user_id')
+      .references(() => dbUser.id, {
+        onDelete: 'cascade',
+      })
+      .notNull(),
+    tokenHash: text('token_hash').notNull(),
+    createdAt: integer('created_at', { mode: 'timestamp' })
+      .default(sql`(unixepoch())`)
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex('user_session_token_hash_unique').on(table.tokenHash),
+    index('user_session_user_id_idx').on(table.userId),
+  ],
+)
+export type UserSession = typeof dbUserSession.$inferSelect
+export type NewUserSession = typeof dbUserSession.$inferInsert
 
 export const dbLeague = sqliteTable('league', {
   id: text('id').primaryKey().notNull(),

@@ -7,6 +7,7 @@ import { createClient, type Client } from '@libsql/client'
 
 import { enterViaInvite, resolveInvite } from '../src/lib/invite-entry'
 import { createInviteToken, sha256Hex } from '../src/lib/invite-token'
+import { loadLeagueSession } from '../src/lib/league-session'
 import { pushSchema, seedLaunchFixture } from './helpers/db-fixture'
 
 let tmpDir: string
@@ -61,29 +62,27 @@ describe('invite entry resolution', () => {
     }
   })
 
-  test('cookie-less Enter binds placeholder User, stores only SHA-256 hash, updates display name, and consumes invite', async () => {
+  test('allows multiple devices to enter via the same Invite Link and keeps both sessions active', async () => {
     const { jesseInvite } = await seedLaunchFixture(client)
 
-    const entered = await enterViaInvite(client, {
+    const phoneEntered = await enterViaInvite(client, {
       rawToken: jesseInvite.token,
       displayName: '  Jesse M.  ',
       authCookie: undefined,
     })
 
-    expect(entered.status).toBe('entered')
-    if (entered.status !== 'entered') throw new Error('expected entered')
-    expect(entered.leagueId).toBe('lg-1')
-    expect(entered.setAuthCookie).toBeTruthy()
+    expect(phoneEntered.status).toBe('entered')
+    if (phoneEntered.status !== 'entered') throw new Error('expected entered')
+    expect(phoneEntered.leagueId).toBe('lg-1')
+    expect(phoneEntered.setAuthCookie).toBeTruthy()
 
     const userRow = (
       await client.execute({
-        sql: `SELECT display_name, auth_token_hash FROM user WHERE id = 'u-jesse'`,
+        sql: `SELECT display_name FROM user WHERE id = 'u-jesse'`,
         args: [],
       })
     ).rows[0]!
     expect(userRow.display_name).toBe('Jesse M.')
-    expect(userRow.auth_token_hash).toBe(await sha256Hex(entered.setAuthCookie!))
-    expect(userRow.auth_token_hash).not.toBe(entered.setAuthCookie)
 
     const playerRow = (
       await client.execute({
@@ -91,30 +90,66 @@ describe('invite entry resolution', () => {
         args: [],
       })
     ).rows[0]!
-    expect(playerRow.invite_token_hash).toBeNull()
+    expect(playerRow.invite_token_hash).toBe(jesseInvite.secretHash)
 
-    const ownReopen = await resolveInvite(client, jesseInvite.token, entered.setAuthCookie!)
-    expect(ownReopen).toEqual({
+    // Same browser reopening the link redirects straight in
+    const phoneReopen = await resolveInvite(client, jesseInvite.token, phoneEntered.setAuthCookie!)
+    expect(phoneReopen).toEqual({
       status: 'already_entered_same_browser',
       leagueId: 'lg-1',
       leagueName: 'Manning men',
     })
 
-    const otherBrowserReopen = await resolveInvite(client, jesseInvite.token, undefined)
-    expect(otherBrowserReopen).toEqual({
-      status: 'used',
+    // Second device (computer) sees the fresh join form with the updated display name
+    const computerOpen = await resolveInvite(client, jesseInvite.token, undefined)
+    expect(computerOpen).toEqual({
+      status: 'fresh',
+      leagueId: 'lg-1',
       leagueName: 'Manning men',
       ownerName: 'Vic',
+      playerId: 'lg-1:u-jesse',
+      displayName: 'Jesse M.',
     })
+
+    const computerEntered = await enterViaInvite(client, {
+      rawToken: jesseInvite.token,
+      displayName: 'Jesse M.',
+      authCookie: undefined,
+    })
+    expect(computerEntered.status).toBe('entered')
+    if (computerEntered.status !== 'entered') throw new Error('expected entered')
+    expect(computerEntered.setAuthCookie).toBeTruthy()
+    expect(computerEntered.setAuthCookie).not.toBe(phoneEntered.setAuthCookie)
+
+    // Both sessions exist in user_session (stored as SHA-256 hashes only)
+    const sessions = (
+      await client.execute({
+        sql: `SELECT token_hash FROM user_session WHERE user_id = 'u-jesse'`,
+        args: [],
+      })
+    ).rows.map((row) => String(row.token_hash))
+    expect(sessions).toHaveLength(2)
+    expect(sessions).toContain(await sha256Hex(phoneEntered.setAuthCookie!))
+    expect(sessions).toContain(await sha256Hex(computerEntered.setAuthCookie!))
+    expect(sessions).not.toContain(phoneEntered.setAuthCookie)
+    expect(sessions).not.toContain(computerEntered.setAuthCookie)
+
+    // Both devices remain signed in simultaneously
+    const [phoneSession, computerSession] = await Promise.all([
+      loadLeagueSession(client, 'lg-1', phoneEntered.setAuthCookie!),
+      loadLeagueSession(client, 'lg-1', computerEntered.setAuthCookie!),
+    ])
+    expect(phoneSession.status).toBe('player')
+    expect(computerSession.status).toBe('player')
   })
 
-  test('reuses an existing same-User credential without rotating auth_token_hash', async () => {
+  test('reuses an existing same-User session without creating a duplicate session row', async () => {
     const existingCookie = 'existing-browser-secret-token'
     const existingHash = await sha256Hex(existingCookie)
     const freshReissue = await createInviteToken('lg-1:u-jesse')
 
     await client.execute({
-      sql: `UPDATE user SET auth_token_hash = ? WHERE id = 'u-jesse'`,
+      sql: `INSERT INTO user_session (id, user_id, token_hash) VALUES ('sess-1', 'u-jesse', ?)`,
       args: [existingHash],
     })
     await client.execute({
@@ -136,12 +171,20 @@ describe('invite entry resolution', () => {
 
     const userRow = (
       await client.execute({
-        sql: `SELECT display_name, auth_token_hash FROM user WHERE id = 'u-jesse'`,
+        sql: `SELECT display_name FROM user WHERE id = 'u-jesse'`,
         args: [],
       })
     ).rows[0]!
     expect(userRow.display_name).toBe('Jesse Updated')
-    expect(userRow.auth_token_hash).toBe(existingHash)
+
+    const sessions = (
+      await client.execute({
+        sql: `SELECT token_hash FROM user_session WHERE user_id = 'u-jesse'`,
+        args: [],
+      })
+    ).rows
+    expect(sessions).toHaveLength(1)
+    expect(sessions[0]?.token_hash).toBe(existingHash)
 
     const playerRow = (
       await client.execute({
@@ -149,10 +192,10 @@ describe('invite entry resolution', () => {
         args: [],
       })
     ).rows[0]!
-    expect(playerRow.invite_token_hash).toBeNull()
+    expect(playerRow.invite_token_hash).toBe(freshReissue.secretHash)
   })
 
-  test('concurrent double submission allows only one atomic binding with no partial state', async () => {
+  test('concurrent submissions from two devices both succeed with distinct sessions', async () => {
     const { jesseInvite } = await seedLaunchFixture(client)
 
     const [first, second] = await Promise.all([
@@ -168,30 +211,27 @@ describe('invite entry resolution', () => {
       }),
     ])
 
-    const statuses = [first.status, second.status].toSorted()
-    expect(statuses).toEqual(['entered', 'used'])
+    expect(first.status).toBe('entered')
+    expect(second.status).toBe('entered')
+    if (first.status !== 'entered' || second.status !== 'entered') {
+      throw new Error('expected both to enter')
+    }
+    expect(first.setAuthCookie).toBeTruthy()
+    expect(second.setAuthCookie).toBeTruthy()
+    expect(first.setAuthCookie).not.toBe(second.setAuthCookie)
 
-    const winner = first.status === 'entered' ? first : second
-    if (winner.status !== 'entered') throw new Error('expected one winner')
-
-    const userRow = (
+    const sessions = (
       await client.execute({
-        sql: `SELECT display_name, auth_token_hash FROM user WHERE id = 'u-jesse'`,
+        sql: `SELECT token_hash FROM user_session WHERE user_id = 'u-jesse'`,
         args: [],
       })
-    ).rows[0]!
-    expect(userRow.auth_token_hash).toBe(await sha256Hex(winner.setAuthCookie!))
-
-    const playerRow = (
-      await client.execute({
-        sql: `SELECT invite_token_hash FROM player WHERE id = 'lg-1:u-jesse'`,
-        args: [],
-      })
-    ).rows[0]!
-    expect(playerRow.invite_token_hash).toBeNull()
+    ).rows.map((row) => String(row.token_hash))
+    expect(sessions).toHaveLength(2)
+    expect(sessions).toContain(await sha256Hex(first.setAuthCookie!))
+    expect(sessions).toContain(await sha256Hex(second.setAuthCookie!))
   })
 
-  test('rejects stale secret or existing League Player without writing partial state', async () => {
+  test('rejects stale secret or existing League Player without creating a session', async () => {
     const { vicInvite, jesseInvite } = await seedLaunchFixture(client)
 
     const staleSecretToken = `${jesseInvite.token.split('.')[0]}.wrong-secret-value`
@@ -226,6 +266,14 @@ describe('invite entry resolution', () => {
       leagueName: 'Manning men',
     })
 
+    const jesseSessions = (
+      await client.execute({
+        sql: `SELECT id FROM user_session WHERE user_id = 'u-jesse'`,
+        args: [],
+      })
+    ).rows
+    expect(jesseSessions).toHaveLength(0)
+
     const jessePlayer = (
       await client.execute({
         sql: `SELECT user_id, invite_token_hash FROM player WHERE id = 'lg-1:u-jesse'`,
@@ -236,7 +284,7 @@ describe('invite entry resolution', () => {
     expect(jessePlayer.invite_token_hash).toBe(jesseInvite.secretHash)
   })
 
-  test('rejects blank display name without consuming the invite', async () => {
+  test('rejects blank display name without creating a session', async () => {
     const { jesseInvite } = await seedLaunchFixture(client)
 
     const result = await enterViaInvite(client, {
@@ -245,6 +293,14 @@ describe('invite entry resolution', () => {
       authCookie: undefined,
     })
     expect(result).toEqual({ status: 'invalid_name', message: 'Enter a display name.' })
+
+    const sessions = (
+      await client.execute({
+        sql: `SELECT id FROM user_session WHERE user_id = 'u-jesse'`,
+        args: [],
+      })
+    ).rows
+    expect(sessions).toHaveLength(0)
 
     const playerRow = (
       await client.execute({

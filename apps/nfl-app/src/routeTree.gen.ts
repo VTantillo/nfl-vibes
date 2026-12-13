@@ -11,7 +11,6 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as JoinTokenRouteImport } from './routes/join/$token'
-import { Route as LeaguesLeagueIdRouteImport } from './routes/leagues/$leagueId'
 import { Route as PrototypeAdminEditorRouteImport } from './routes/prototype/admin-editor'
 import { Route as PrototypeBracketCompareRouteImport } from './routes/prototype/bracket-compare'
 import { Route as PrototypeMembershipScreensRouteImport } from './routes/prototype/membership-screens'
@@ -27,11 +26,6 @@ const IndexRoute = IndexRouteImport.update({
 const JoinTokenRoute = JoinTokenRouteImport.update({
   id: '/join/$token',
   path: '/join/$token',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LeaguesLeagueIdRoute = LeaguesLeagueIdRouteImport.update({
-  id: '/leagues/$leagueId',
-  path: '/leagues/$leagueId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrototypeAdminEditorRoute = PrototypeAdminEditorRouteImport.update({
@@ -69,7 +63,6 @@ const PrototypeWeeklyScreensRoute = PrototypeWeeklyScreensRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/join/$token': typeof JoinTokenRoute
-  '/leagues/$leagueId': typeof LeaguesLeagueIdRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
   '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
   '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
@@ -80,7 +73,6 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/join/$token': typeof JoinTokenRoute
-  '/leagues/$leagueId': typeof LeaguesLeagueIdRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
   '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
   '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
@@ -92,7 +84,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/join/$token': typeof JoinTokenRoute
-  '/leagues/$leagueId': typeof LeaguesLeagueIdRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
   '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
   '/prototype/membership-screens': typeof PrototypeMembershipScreensRoute
@@ -105,7 +96,6 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/join/$token'
-    | '/leagues/$leagueId'
     | '/prototype/admin-editor'
     | '/prototype/bracket-compare'
     | '/prototype/membership-screens'
@@ -116,7 +106,6 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/join/$token'
-    | '/leagues/$leagueId'
     | '/prototype/admin-editor'
     | '/prototype/bracket-compare'
     | '/prototype/membership-screens'
@@ -127,7 +116,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/join/$token'
-    | '/leagues/$leagueId'
     | '/prototype/admin-editor'
     | '/prototype/bracket-compare'
     | '/prototype/membership-screens'
@@ -139,7 +127,6 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   JoinTokenRoute: typeof JoinTokenRoute
-  LeaguesLeagueIdRoute: typeof LeaguesLeagueIdRoute
   PrototypeAdminEditorRoute: typeof PrototypeAdminEditorRoute
   PrototypeBracketCompareRoute: typeof PrototypeBracketCompareRoute
   PrototypeMembershipScreensRoute: typeof PrototypeMembershipScreensRoute
@@ -162,13 +149,6 @@ declare module '@tanstack/react-router' {
       path: '/join/$token'
       fullPath: '/join/$token'
       preLoaderRoute: typeof JoinTokenRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/leagues/$leagueId': {
-      id: '/leagues/$leagueId'
-      path: '/leagues/$leagueId'
-      fullPath: '/leagues/$leagueId'
-      preLoaderRoute: typeof LeaguesLeagueIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/prototype/admin-editor': {
@@ -219,7 +199,6 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   JoinTokenRoute: JoinTokenRoute,
-  LeaguesLeagueIdRoute: LeaguesLeagueIdRoute,
   PrototypeAdminEditorRoute: PrototypeAdminEditorRoute,
   PrototypeBracketCompareRoute: PrototypeBracketCompareRoute,
   PrototypeMembershipScreensRoute: PrototypeMembershipScreensRoute,

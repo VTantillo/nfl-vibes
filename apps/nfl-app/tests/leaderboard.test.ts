@@ -25,6 +25,7 @@ async function resetDb(db: Client) {
   await db.execute('DELETE FROM ref_team')
   await db.execute('DELETE FROM player')
   await db.execute('DELETE FROM league')
+  await db.execute('DELETE FROM user_session')
   await db.execute('DELETE FROM user')
 }
 
@@ -38,11 +39,19 @@ async function seedCoreLeague(db: Client) {
   ])
 
   await db.execute({
-    sql: `INSERT INTO user (id, display_name, auth_token_hash, is_admin) VALUES
-      ('u-vic', 'Vic', ?, 0),
-      ('u-jesse', 'Jesse', ?, 0),
-      ('u-hector', 'Hector', NULL, 0),
-      ('u-outsider', 'Outsider', ?, 0)`,
+    sql: `INSERT INTO user (id, display_name, is_admin) VALUES
+      ('u-vic', 'Vic', 0),
+      ('u-jesse', 'Jesse', 0),
+      ('u-hector', 'Hector', 0),
+      ('u-outsider', 'Outsider', 0)`,
+    args: [],
+  })
+
+  await db.execute({
+    sql: `INSERT INTO user_session (id, user_id, token_hash) VALUES
+      ('sess-vic', 'u-vic', ?),
+      ('sess-jesse', 'u-jesse', ?),
+      ('sess-outsider', 'u-outsider', ?)`,
     args: [vicHash, jesseHash, outsiderHash],
   })
 
@@ -100,6 +109,31 @@ describe('league leaderboard read model', () => {
       authCookie: OUTSIDER_COOKIE,
     })
     expect(outsider).toEqual({ status: 'unauthorized' })
+  })
+
+  test('resolves the authenticated User league when leagueId is omitted', async () => {
+    const noCookie = await loadLeagueLeaderboard(client, {
+      authCookie: undefined,
+    })
+    expect(noCookie).toEqual({ status: 'unauthorized' })
+
+    const outsider = await loadLeagueLeaderboard(client, {
+      authCookie: OUTSIDER_COOKIE,
+    })
+    expect(outsider).toEqual({ status: 'unauthorized' })
+
+    const board = await loadLeagueLeaderboard(client, {
+      authCookie: JESSE_COOKIE,
+    })
+    expect(board.status).toBe('ready')
+    if (board.status !== 'ready') return
+    expect(board.leagueId).toBe('lg-1')
+    expect(board.leagueName).toBe('Manning men')
+    expect(board.currentUser).toEqual({
+      id: 'u-jesse',
+      displayName: 'Jesse',
+      isOwner: false,
+    })
   })
 
   test('defaults Weekly to latest graded Week, aggregates Season, and excludes Invalidated Picks', async () => {
@@ -365,9 +399,9 @@ describe('league leaderboard read model', () => {
 
   test('grades tied Games as attempted 0-point losses, computes W/(W+L) accuracy, and assigns shared competition ranks without tie-breaking', async () => {
     await client.execute({
-      sql: `INSERT INTO user (id, display_name, auth_token_hash, is_admin) VALUES
-        ('u-kane', 'Kane', NULL, 0),
-        ('u-ale', 'Ale', NULL, 0)`,
+      sql: `INSERT INTO user (id, display_name, is_admin) VALUES
+        ('u-kane', 'Kane', 0),
+        ('u-ale', 'Ale', 0)`,
       args: [],
     })
     await client.execute({
@@ -536,9 +570,12 @@ describe('league leaderboard read model', () => {
     try {
       const vicToken = 'launch-vic-session'
       const vicHash = await sha256Hex(vicToken)
+      const vicRow = (
+        await launchClient.execute(`SELECT id FROM user WHERE display_name = 'Vic' LIMIT 1`)
+      ).rows[0]!
       await launchClient.execute({
-        sql: `UPDATE user SET auth_token_hash = ? WHERE display_name = 'Vic'`,
-        args: [vicHash],
+        sql: `INSERT INTO user_session (id, user_id, token_hash) VALUES ('sess-launch-vic', ?, ?)`,
+        args: [String(vicRow.id), vicHash],
       })
 
       const leagueRow = (await launchClient.execute(`SELECT id FROM league LIMIT 1`)).rows[0]!

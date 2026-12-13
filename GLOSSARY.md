@@ -13,7 +13,7 @@ A private pick'em circle of Players with one leaderboard. Created by an Owner, e
 _Avoid_: Group, lobby
 
 **Invite Link**:
-A per-Player URL issued by the Owner that admits exactly one person — binding the opener's browser to that Player's User — consumed on first open and re-issuable by the Owner.
+A per-Player URL issued by the Owner that signs an opener's browser into that Player's User — reusable across devices and rotatable by the Owner.
 _Avoid_: Join Code (retired), invite code, claim
 
 **Owner**:
@@ -21,7 +21,7 @@ The User who created a League and controls who else belongs to it.
 _Avoid_: Admin (a platform capability, not a League role), host
 
 **User**:
-A person, recognized by this browser, who joins Leagues and picks in them.
+A person, recognized by a browser session, who joins Leagues and picks in them.
 _Avoid_: Account (no accounts exist yet)
 
 **Player**:
