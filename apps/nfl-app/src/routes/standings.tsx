@@ -24,9 +24,11 @@ import { db } from '@/lib/db'
 import {
   ACTUAL_STANDINGS_VIEW,
   loadProjectedStandings,
+  type ProjectedConferenceStandings,
   type ProjectedDivisionStandings,
-  type ProjectedDivisionTeam,
+  type ProjectedPlayoffSeed,
   type ProjectedStandingsResult,
+  type TeamProjectionDelta,
   type TeamRecord,
   type TiebreakerReason,
 } from '@/lib/projected-standings'
@@ -61,6 +63,14 @@ export const Route = createFileRoute('/standings')({
 })
 
 type ReadyStandingsData = Extract<ProjectedStandingsResult, { status: 'ready' }>
+
+type TiebreakTooltipPayload = {
+  teamId: string
+  tiebreakerReason: TiebreakerReason | null
+  unresolvedTie: boolean
+  sov: number
+  sos: number
+}
 
 const ACTUAL_VIEW_LABEL = 'Actual NFL (Results only)'
 
@@ -121,25 +131,85 @@ function formatPlayerLabel(player: { displayName: string; isCurrentUser: boolean
   return player.isCurrentUser ? `${player.displayName} (you)` : player.displayName
 }
 
-function formatTiebreakTooltip(team: ProjectedDivisionTeam): string {
-  const strength = `SOV ${formatPct(team.sov)} · SOS ${formatPct(team.sos)}`
-  if (team.tiebreakerReason === null) return strength
-  return `${TIEBREAKER_META[team.tiebreakerReason].description}. ${strength}`
+function formatTiebreakTooltip(payload: TiebreakTooltipPayload): string {
+  const strength = `SOV ${formatPct(payload.sov)} · SOS ${formatPct(payload.sos)}`
+  if (payload.tiebreakerReason === null) return strength
+  return `${TIEBREAKER_META[payload.tiebreakerReason].description}. ${strength}`
+}
+
+function formatRecordDelta(delta: TeamProjectionDelta): string | null {
+  if (delta.wins === 0 && delta.losses === 0 && delta.ties === 0) return null
+  const parts = [`+${delta.wins}`, `-${delta.losses}`]
+  if (delta.ties > 0) parts.push(`${delta.ties}T`)
+  return parts.join('/')
+}
+
+function RankDeltaBadge({ value, label }: { value: number; label: string }) {
+  if (value === 0) return null
+  const isUp = value > 0
+  return (
+    <span
+      aria-label={label}
+      className={cn(
+        'font-mono text-[10px] font-semibold tabular-nums',
+        isUp ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400',
+      )}
+    >
+      {isUp ? `▲${value}` : `▼${Math.abs(value)}`}
+    </span>
+  )
+}
+
+function PlayoffStatusBadge({ delta }: { delta: TeamProjectionDelta }) {
+  if (delta.playoffStatus === 'in') {
+    return (
+      <span className="border border-emerald-500/40 bg-emerald-500/10 px-1 py-0.5 font-mono text-[9px] font-bold tracking-wider text-emerald-700 uppercase dark:text-emerald-300">
+        IN
+      </span>
+    )
+  }
+  if (delta.playoffStatus === 'out') {
+    return (
+      <span className="border border-rose-500/40 bg-rose-500/10 px-1 py-0.5 font-mono text-[9px] font-bold tracking-wider text-rose-700 uppercase dark:text-rose-300">
+        OUT
+      </span>
+    )
+  }
+  return null
+}
+
+function SeedDeltaCell({ delta }: { delta: TeamProjectionDelta }) {
+  if (delta.playoffStatus === 'in') {
+    return <PlayoffStatusBadge delta={delta} />
+  }
+  if (delta.playoffSeed !== null && delta.playoffSeed !== 0) {
+    return (
+      <RankDeltaBadge
+        value={delta.playoffSeed}
+        label={
+          delta.playoffSeed > 0
+            ? `Up ${delta.playoffSeed} playoff seeds vs Actual NFL`
+            : `Down ${Math.abs(delta.playoffSeed)} playoff seeds vs Actual NFL`
+        }
+      />
+    )
+  }
+  return <span className="text-muted-foreground font-mono text-[10px]">—</span>
 }
 
 function TiebreakerCell({
-  team,
+  payload,
   controller,
 }: {
-  team: ProjectedDivisionTeam
-  controller: ReturnType<typeof createTooltipController<ProjectedDivisionTeam>>
+  payload: TiebreakTooltipPayload
+  controller: ReturnType<typeof createTooltipController<TiebreakTooltipPayload>>
 }) {
-  if (team.tiebreakerReason === null) {
+  if (payload.tiebreakerReason === null) {
     return (
       <TooltipTrigger
         controller={controller}
-        payload={team}
-        aria-label={`${team.teamId} strength of victory and schedule`}
+        payload={payload}
+        aria-label={`${payload.teamId} strength of victory and schedule`}
         className="text-muted-foreground hover:text-foreground inline-flex items-center justify-center p-1 transition-colors"
       >
         <Info className="size-3.5" aria-hidden="true" />
@@ -147,32 +217,144 @@ function TiebreakerCell({
     )
   }
 
-  const meta = TIEBREAKER_META[team.tiebreakerReason]
+  const meta = TIEBREAKER_META[payload.tiebreakerReason]
 
   return (
     <TooltipTrigger
       controller={controller}
-      payload={team}
-      aria-label={`${team.teamId} tiebreaker: ${meta.shortLabel}`}
+      payload={payload}
+      aria-label={`${payload.teamId} tiebreaker: ${meta.shortLabel}`}
       className={cn(
         'inline-flex items-center gap-1 border px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wide uppercase transition-colors',
-        team.unresolvedTie
+        payload.unresolvedTie
           ? 'border-amber-500/50 bg-amber-500/10 text-amber-800 hover:bg-amber-500/20 dark:text-amber-300'
           : 'border-border bg-muted text-muted-foreground hover:text-foreground',
       )}
     >
-      {team.unresolvedTie && <AlertTriangle className="size-2.5 shrink-0" aria-hidden="true" />}
+      {payload.unresolvedTie && <AlertTriangle className="size-2.5 shrink-0" aria-hidden="true" />}
       {meta.shortLabel}
     </TooltipTrigger>
   )
 }
 
+function PlayoffProjectionCard({
+  conference,
+  showDeltas,
+  tiebreakTooltip,
+}: {
+  conference: ProjectedConferenceStandings
+  showDeltas: boolean
+  tiebreakTooltip: ReturnType<typeof createTooltipController<TiebreakTooltipPayload>>
+}) {
+  return (
+    <section
+      aria-label={`${conference.conference} Playoff Projection`}
+      className="border-border bg-card text-card-foreground border"
+    >
+      <div className="border-border bg-muted/35 flex items-center justify-between border-b px-3.5 py-2.5">
+        <h3 className="font-heading text-sm font-bold tracking-wide uppercase">
+          {conference.conference} Playoff Seeds
+        </h3>
+        <span className="text-muted-foreground font-mono text-[10px] font-semibold tracking-[0.14em] uppercase">
+          1–4 Div · 5–7 WC
+        </span>
+      </div>
+
+      <table className="w-full border-collapse text-xs">
+        <thead>
+          <tr className="border-border text-muted-foreground border-b font-mono text-[10px] uppercase">
+            <th scope="col" className="w-12 py-2 pl-3 text-left font-semibold">
+              Seed
+            </th>
+            <th scope="col" className="py-2 pr-2 text-left font-semibold">
+              Team
+            </th>
+            <th scope="col" className="px-2 py-2 text-right font-semibold">
+              W-L-T
+            </th>
+            {showDeltas && (
+              <th scope="col" className="px-2 py-2 text-right font-semibold">
+                vs NFL
+              </th>
+            )}
+            <th scope="col" className="py-2 pr-3 pl-2 text-right font-semibold">
+              Tiebreak
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-border/70 divide-y">
+          {conference.playoffSeeds.map((seed: ProjectedPlayoffSeed, index) => {
+            const recordDelta = showDeltas ? formatRecordDelta(seed.delta) : null
+            const isWildCardBoundary =
+              !seed.isDivisionWinner &&
+              index > 0 &&
+              conference.playoffSeeds[index - 1]?.isDivisionWinner
+
+            return (
+              <tr
+                key={seed.teamId}
+                className={cn(
+                  'transition-colors',
+                  seed.hasBye && 'bg-primary/5',
+                  isWildCardBoundary && 'border-border border-t-2',
+                )}
+              >
+                <td className="py-2.5 pl-3 font-mono font-bold tabular-nums">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>#{seed.seed}</span>
+                    {seed.hasBye && (
+                      <span className="bg-primary/15 text-primary px-1 py-0.5 text-[9px] font-bold tracking-wider uppercase">
+                        BYE
+                      </span>
+                    )}
+                  </span>
+                </td>
+                <td className="py-2.5 pr-2">
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="font-mono font-bold">{seed.teamId}</span>
+                    <span className="text-muted-foreground hidden truncate sm:inline">
+                      {seed.shortName}
+                    </span>
+                    <span className="text-muted-foreground font-mono text-[10px] uppercase">
+                      {seed.isDivisionWinner
+                        ? seed.divisionName.replace(`${seed.conference} `, '')
+                        : 'WC'}
+                    </span>
+                  </div>
+                </td>
+                <td className="px-2 py-2.5 text-right font-mono tabular-nums">
+                  <span className="font-semibold">{formatWlt(seed.record)}</span>
+                  {recordDelta && (
+                    <span className="text-muted-foreground ml-1.5 text-[10px]">
+                      ({recordDelta})
+                    </span>
+                  )}
+                </td>
+                {showDeltas && (
+                  <td className="px-2 py-2.5 text-right">
+                    <SeedDeltaCell delta={seed.delta} />
+                  </td>
+                )}
+                <td className="py-2.5 pr-3 pl-2 text-right">
+                  <TiebreakerCell payload={seed} controller={tiebreakTooltip} />
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
 function DivisionTableCard({
   division,
+  showDeltas,
   tiebreakTooltip,
 }: {
   division: ProjectedDivisionStandings
-  tiebreakTooltip: ReturnType<typeof createTooltipController<ProjectedDivisionTeam>>
+  showDeltas: boolean
+  tiebreakTooltip: ReturnType<typeof createTooltipController<TiebreakTooltipPayload>>
 }) {
   return (
     <section
@@ -215,37 +397,63 @@ function DivisionTableCard({
           </tr>
         </thead>
         <tbody className="divide-border/70 divide-y">
-          {division.teams.map((team) => (
-            <tr
-              key={team.teamId}
-              className={cn('transition-colors', team.divisionRank === 1 && 'bg-primary/5')}
-            >
-              <td className="py-2.5 pl-3 font-mono font-bold tabular-nums">{team.divisionRank}</td>
-              <td className="py-2.5 pr-2">
-                <span className="inline-flex items-baseline gap-1.5">
-                  <span className="font-mono font-bold">{team.teamId}</span>
-                  <span className="text-muted-foreground hidden truncate sm:inline">
-                    {team.shortName}
+          {division.teams.map((team) => {
+            const recordDelta = showDeltas ? formatRecordDelta(team.delta) : null
+            return (
+              <tr
+                key={team.teamId}
+                className={cn('transition-colors', team.divisionRank === 1 && 'bg-primary/5')}
+              >
+                <td className="py-2.5 pl-3 font-mono font-bold tabular-nums">
+                  <span className="inline-flex items-center gap-1">
+                    <span>{team.divisionRank}</span>
+                    {showDeltas && (
+                      <RankDeltaBadge
+                        value={team.delta.divisionRank}
+                        label={
+                          team.delta.divisionRank > 0
+                            ? `Up ${team.delta.divisionRank} in division vs Actual NFL`
+                            : `Down ${Math.abs(team.delta.divisionRank)} in division vs Actual NFL`
+                        }
+                      />
+                    )}
                   </span>
-                </span>
-              </td>
-              <td className="px-2 py-2.5 text-right font-mono font-semibold tabular-nums">
-                {formatWlt(team.record)}
-              </td>
-              <td className="text-muted-foreground px-2 py-2.5 text-right font-mono tabular-nums">
-                {formatPct(team.record.winPct)}
-              </td>
-              <td className="text-muted-foreground hidden px-2 py-2.5 text-right font-mono tabular-nums sm:table-cell">
-                {formatWlt(team.divisionRecord)}
-              </td>
-              <td className="text-muted-foreground hidden px-2 py-2.5 text-right font-mono tabular-nums sm:table-cell">
-                {formatWlt(team.conferenceRecord)}
-              </td>
-              <td className="py-2.5 pr-3 pl-2 text-right">
-                <TiebreakerCell team={team} controller={tiebreakTooltip} />
-              </td>
-            </tr>
-          ))}
+                </td>
+                <td className="py-2.5 pr-2">
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono font-bold">{team.teamId}</span>
+                    <span className="text-muted-foreground hidden truncate sm:inline">
+                      {team.shortName}
+                    </span>
+                    {team.playoffSeed !== null && (
+                      <span className="border-border bg-muted text-muted-foreground border px-1 py-0.5 font-mono text-[9px] font-semibold tabular-nums">
+                        #{team.playoffSeed}
+                      </span>
+                    )}
+                    {showDeltas && <PlayoffStatusBadge delta={team.delta} />}
+                  </span>
+                </td>
+                <td className="px-2 py-2.5 text-right font-mono tabular-nums">
+                  <span className="font-semibold">{formatWlt(team.record)}</span>
+                  {recordDelta && (
+                    <span className="text-muted-foreground ml-1 text-[10px]">({recordDelta})</span>
+                  )}
+                </td>
+                <td className="text-muted-foreground px-2 py-2.5 text-right font-mono tabular-nums">
+                  {formatPct(team.record.winPct)}
+                </td>
+                <td className="text-muted-foreground hidden px-2 py-2.5 text-right font-mono tabular-nums sm:table-cell">
+                  {formatWlt(team.divisionRecord)}
+                </td>
+                <td className="text-muted-foreground hidden px-2 py-2.5 text-right font-mono tabular-nums sm:table-cell">
+                  {formatWlt(team.conferenceRecord)}
+                </td>
+                <td className="py-2.5 pr-3 pl-2 text-right">
+                  <TiebreakerCell payload={team} controller={tiebreakTooltip} />
+                </td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </section>
@@ -265,7 +473,7 @@ function ProjectedStandingsView({
       : (data.targetPlayer?.id ?? ACTUAL_STANDINGS_VIEW)
   const [pendingViewId, setPendingViewId] = useState<string | null>(null)
   const [lastPropViewId, setLastPropViewId] = useState(currentViewId)
-  const [tiebreakTooltip] = useState(() => createTooltipController<ProjectedDivisionTeam>())
+  const [tiebreakTooltip] = useState(() => createTooltipController<TiebreakTooltipPayload>())
 
   if (currentViewId !== lastPropViewId) {
     setLastPropViewId(currentViewId)
@@ -288,10 +496,14 @@ function ProjectedStandingsView({
       ? pendingViewId
       : currentViewId
 
+  const showDeltas = data.mode === 'player'
+
   const hasUnresolvedTies = useMemo(
     () =>
-      data.conferences.some((conf) =>
-        conf.divisions.some((div) => div.teams.some((team) => team.unresolvedTie)),
+      data.conferences.some(
+        (conf) =>
+          conf.playoffSeeds.some((seed) => seed.unresolvedTie) ||
+          conf.divisions.some((div) => div.teams.some((team) => team.unresolvedTie)),
       ),
     [data.conferences],
   )
@@ -371,17 +583,41 @@ function ProjectedStandingsView({
         </div>
       </header>
 
-      <div className="mt-6 space-y-8">
+      <section aria-label="Playoff Projection" className="mt-6">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-foreground font-mono text-xs font-bold tracking-[0.18em] uppercase">
+            {data.mode === 'actual' ? 'Actual Playoff Field' : 'Playoff Projection'}
+          </h2>
+          {showDeltas && (
+            <span className="text-muted-foreground font-mono text-[10px] uppercase">
+              Deltas vs Actual NFL Standings (results only)
+            </span>
+          )}
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {data.conferences.map((conf) => (
+            <PlayoffProjectionCard
+              key={conf.conference}
+              conference={conf}
+              showDeltas={showDeltas}
+              tiebreakTooltip={tiebreakTooltip}
+            />
+          ))}
+        </div>
+      </section>
+
+      <div className="mt-8 space-y-8">
         {data.conferences.map((conf) => (
           <section key={conf.conference} aria-label={`${conf.conference} divisions`}>
             <h2 className="text-foreground mb-3 font-mono text-xs font-bold tracking-[0.18em] uppercase">
-              {conf.conference} Conference
+              {conf.conference} Divisions
             </h2>
             <div className="grid gap-4 lg:grid-cols-2">
               {conf.divisions.map((division) => (
                 <DivisionTableCard
                   key={division.divisionId}
                   division={division}
+                  showDeltas={showDeltas}
                   tiebreakTooltip={tiebreakTooltip}
                 />
               ))}
@@ -391,7 +627,7 @@ function ProjectedStandingsView({
       </div>
 
       <Tooltip controller={tiebreakTooltip} toggleable delay={200}>
-        <TooltipContent<ProjectedDivisionTeam>
+        <TooltipContent<TiebreakTooltipPayload>
           side="top"
           align="end"
           sideOffset={6}
@@ -408,10 +644,10 @@ function ProjectedStandingsView({
             aria-hidden="true"
           />
           <p>
-            Amber tiebreak badges mark ties that remained equal through Strength of Schedule.
-            Because winner-only Picks do not fabricate score margins or touchdowns, those ties are
-            ordered deterministically by Season Pick Affinity, actual NFL point differential, then
-            ascending Team abbreviation.
+            Amber tiebreak badges mark division ranks or playoff seeds that remained equal through
+            Strength of Schedule. Because winner-only Picks do not fabricate score margins or
+            touchdowns, those ties are ordered deterministically by Season Pick Affinity, actual NFL
+            point differential, then ascending Team abbreviation.
           </p>
         </aside>
       )}

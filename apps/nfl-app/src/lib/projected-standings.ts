@@ -2,15 +2,19 @@ import type { Client } from '@libsql/client'
 
 import { loadLeagueSession } from './league-session'
 import {
+  attachActualDeltas,
   computeProjectedStandings,
   type ConferenceId,
   type PickAffinity,
+  type PlayoffStatusDelta,
   type ProjectedConferenceStandings,
   type ProjectedDivisionStandings,
   type ProjectedDivisionTeam,
+  type ProjectedPlayoffSeed,
   type ProjectionCoverage,
   type ProjectionGameInput,
   type ProjectionTeamInput,
+  type TeamProjectionDelta,
   type TeamRecord,
   type TiebreakerReason,
 } from './projection-engine'
@@ -22,10 +26,13 @@ import getTeamsWithDivisions from './queries/get-teams-with-divisions.sql'
 export type {
   ConferenceId,
   PickAffinity,
+  PlayoffStatusDelta,
   ProjectedConferenceStandings,
   ProjectedDivisionStandings,
   ProjectedDivisionTeam,
+  ProjectedPlayoffSeed,
   ProjectionCoverage,
+  TeamProjectionDelta,
   TeamRecord,
   TiebreakerReason,
 }
@@ -165,11 +172,22 @@ export async function loadProjectedStandings(
     conference: toConferenceId(row.conference),
   }))
 
-  const computed = computeProjectedStandings({
+  const actual = computeProjectedStandings({
     teams,
     games: regularSeasonGames,
-    currentPicks,
+    currentPicks: new Map(),
   })
+
+  const computed = isActualMode
+    ? actual
+    : attachActualDeltas(
+        computeProjectedStandings({
+          teams,
+          games: regularSeasonGames,
+          currentPicks,
+        }),
+        actual,
+      )
 
   return {
     status: 'ready',

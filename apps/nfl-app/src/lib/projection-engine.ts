@@ -53,6 +53,20 @@ export type PickAffinity = {
   ratio: number
 }
 
+export type PlayoffStatusDelta = 'in' | 'out' | 'unchanged_in' | 'unchanged_out'
+
+export type TeamProjectionDelta = {
+  wins: number
+  losses: number
+  ties: number
+  divisionRank: number
+  playoffSeed: number | null
+  playoffStatus: PlayoffStatusDelta
+  actualRecord: TeamRecord
+  actualDivisionRank: number
+  actualPlayoffSeed: number | null
+}
+
 export type ProjectedDivisionTeam = {
   teamId: string
   shortName: string
@@ -60,6 +74,8 @@ export type ProjectedDivisionTeam = {
   divisionId: string
   conference: ConferenceId
   divisionRank: number
+  playoffSeed: number | null
+  isDivisionWinner: boolean
   record: TeamRecord
   divisionRecord: TeamRecord
   conferenceRecord: TeamRecord
@@ -69,6 +85,26 @@ export type ProjectedDivisionTeam = {
   actualPointDiff: number
   tiebreakerReason: TiebreakerReason | null
   unresolvedTie: boolean
+  delta: TeamProjectionDelta
+}
+
+export type ProjectedPlayoffSeed = {
+  seed: number
+  teamId: string
+  shortName: string
+  fullName: string
+  divisionId: string
+  divisionName: string
+  conference: ConferenceId
+  isDivisionWinner: boolean
+  hasBye: boolean
+  record: TeamRecord
+  conferenceRecord: TeamRecord
+  sov: number
+  sos: number
+  tiebreakerReason: TiebreakerReason | null
+  unresolvedTie: boolean
+  delta: TeamProjectionDelta
 }
 
 export type ProjectedDivisionStandings = {
@@ -82,6 +118,7 @@ export type ProjectedDivisionStandings = {
 export type ProjectedConferenceStandings = {
   conference: ConferenceId
   divisions: Array<ProjectedDivisionStandings>
+  playoffSeeds: Array<ProjectedPlayoffSeed>
 }
 
 export type ProjectionCoverage = {
@@ -139,11 +176,22 @@ const OFFICIAL_DIVISION_STEPS: ReadonlyArray<TiebreakerReason> = [
   'sos',
 ]
 
+const OFFICIAL_WILDCARD_STEPS: ReadonlyArray<TiebreakerReason> = [
+  'head_to_head',
+  'conference',
+  'common_games',
+  'sov',
+  'sos',
+]
+
 const POST_SOS_FALLBACK_STEPS: ReadonlyArray<TiebreakerReason> = [
   'player_pick_faith',
   'actual_point_diff',
   'unresolved_tie',
 ]
+
+const PLAYOFF_SEEDS_PER_CONFERENCE = 7
+const WILDCARD_COMMON_GAMES_MIN = 4
 
 const CONFERENCE_ORDER: ReadonlyArray<ConferenceId> = ['AFC', 'NFC']
 
@@ -356,16 +404,17 @@ function selectLeadersForDivisionStep(
   }
 }
 
-function pickDivisionWinner(
+function runTiebreakerLadder(
   initialCandidates: ReadonlyArray<string>,
-  ctx: TeamComputationContext,
+  officialSteps: ReadonlyArray<TiebreakerReason>,
+  selectLeaders: (candidates: ReadonlyArray<string>, step: TiebreakerReason) => Array<string>,
 ): { winner: string; reason: TiebreakerReason } {
   let candidates = [...initialCandidates]
   let stepIndex = 0
 
-  while (stepIndex < OFFICIAL_DIVISION_STEPS.length) {
-    const step = OFFICIAL_DIVISION_STEPS[stepIndex]!
-    const leaders = selectLeadersForDivisionStep(candidates, step, ctx)
+  while (stepIndex < officialSteps.length) {
+    const step = officialSteps[stepIndex]!
+    const leaders = selectLeaders(candidates, step)
     if (leaders.length === 1) {
       return { winner: leaders[0]!, reason: step }
     }
@@ -379,7 +428,7 @@ function pickDivisionWinner(
 
   // Once tied through SOS, narrow the residual group through post-SOS fallbacks without restarting official steps.
   for (const step of POST_SOS_FALLBACK_STEPS) {
-    const leaders = selectLeadersForDivisionStep(candidates, step, ctx)
+    const leaders = selectLeaders(candidates, step)
     if (leaders.length === 1) {
       return { winner: leaders[0]!, reason: step }
     }
@@ -390,9 +439,9 @@ function pickDivisionWinner(
   return { winner: fallback, reason: 'unresolved_tie' }
 }
 
-function rankDivisionTiedGroup(
+function rankTiedGroup(
   tiedTeamIds: ReadonlyArray<string>,
-  ctx: TeamComputationContext,
+  pickWinner: (candidates: ReadonlyArray<string>) => { winner: string; reason: TiebreakerReason },
 ): Array<{ teamId: string; tiebreakerReason: TiebreakerReason; unresolvedTie: boolean }> {
   const ordered: Array<{
     teamId: string
@@ -403,7 +452,7 @@ function rankDivisionTiedGroup(
   let lastReason: TiebreakerReason = 'unresolved_tie'
 
   while (remaining.length > 1) {
-    const { winner, reason } = pickDivisionWinner(remaining, ctx)
+    const { winner, reason } = pickWinner(remaining)
     ordered.push({
       teamId: winner,
       tiebreakerReason: reason,
@@ -422,6 +471,348 @@ function rankDivisionTiedGroup(
   }
 
   return ordered
+}
+
+function pickDivisionWinner(
+  initialCandidates: ReadonlyArray<string>,
+  ctx: TeamComputationContext,
+): { winner: string; reason: TiebreakerReason } {
+  return runTiebreakerLadder(initialCandidates, OFFICIAL_DIVISION_STEPS, (candidates, step) =>
+    selectLeadersForDivisionStep(candidates, step, ctx),
+  )
+}
+
+function rankDivisionTiedGroup(
+  tiedTeamIds: ReadonlyArray<string>,
+  ctx: TeamComputationContext,
+): Array<{ teamId: string; tiebreakerReason: TiebreakerReason; unresolvedTie: boolean }> {
+  return rankTiedGroup(tiedTeamIds, (remaining) => pickDivisionWinner(remaining, ctx))
+}
+
+function selectLeadersForWildCardStep(
+  candidates: ReadonlyArray<string>,
+  step: TiebreakerReason,
+  ctx: TeamComputationContext,
+): Array<string> {
+  switch (step) {
+    case 'head_to_head': {
+      if (candidates.length === 2) {
+        const [a, b] = [candidates[0]!, candidates[1]!]
+        const recA = computeSubsetRecord(a, ctx.resolvedGames, (opp) => opp === b)
+        if (recA.wins + recA.losses + recA.ties === 0) {
+          return [...candidates]
+        }
+        return selectLeadersForDivisionStep(candidates, 'head_to_head', ctx)
+      }
+
+      // 3+ clubs: head-to-head sweep (one club defeated every other club, or one club lost to every other club)
+      for (const teamId of candidates) {
+        const defeatedAll = candidates.every((other) => {
+          if (other === teamId) return true
+          const rec = computeSubsetRecord(teamId, ctx.resolvedGames, (opp) => opp === other)
+          return rec.wins > 0 && rec.losses === 0 && rec.ties === 0
+        })
+        if (defeatedAll) {
+          return [teamId]
+        }
+      }
+
+      for (const teamId of candidates) {
+        const lostToAll = candidates.every((other) => {
+          if (other === teamId) return true
+          const rec = computeSubsetRecord(teamId, ctx.resolvedGames, (opp) => opp === other)
+          return rec.losses > 0 && rec.wins === 0 && rec.ties === 0
+        })
+        if (lostToAll) {
+          return candidates.filter((id) => id !== teamId)
+        }
+      }
+
+      return [...candidates]
+    }
+    case 'common_games': {
+      const commonOpponents = computeCommonOpponents(candidates, ctx.resolvedGames)
+      if (commonOpponents.size === 0) return [...candidates]
+      const recordsByTeam = new Map<string, MutableRecord>()
+      for (const teamId of candidates) {
+        const rec = computeSubsetRecord(teamId, ctx.resolvedGames, (opp) =>
+          commonOpponents.has(opp),
+        )
+        if (rec.wins + rec.losses + rec.ties < WILDCARD_COMMON_GAMES_MIN) {
+          return [...candidates]
+        }
+        recordsByTeam.set(teamId, rec)
+      }
+      return selectMaxByRational(candidates, (teamId) =>
+        recordToRational(recordsByTeam.get(teamId) ?? emptyRecord()),
+      )
+    }
+    default:
+      return selectLeadersForDivisionStep(candidates, step, ctx)
+  }
+}
+
+function preTrimWildCardByDivision(
+  candidates: ReadonlyArray<string>,
+  ctx: TeamComputationContext,
+  stickyDivisionOrderByDivisionId: ReadonlyMap<string, Array<string>>,
+): Array<string> {
+  const bestByDivision = new Map<string, { teamId: string; orderIndex: number }>()
+  for (const teamId of candidates) {
+    const divisionId = ctx.teamsById.get(teamId)?.divisionId ?? ''
+    const stickyOrder = stickyDivisionOrderByDivisionId.get(divisionId) ?? []
+    const orderIndex = stickyOrder.indexOf(teamId)
+    const normalizedIndex = orderIndex === -1 ? Number.MAX_SAFE_INTEGER : orderIndex
+    const existing = bestByDivision.get(divisionId)
+    if (!existing || normalizedIndex < existing.orderIndex) {
+      bestByDivision.set(divisionId, { teamId, orderIndex: normalizedIndex })
+    }
+  }
+  return Array.from(bestByDivision.values(), (entry) => entry.teamId)
+}
+
+function pickWildCardWinner(
+  initialCandidates: ReadonlyArray<string>,
+  ctx: TeamComputationContext,
+  stickyDivisionOrderByDivisionId: ReadonlyMap<string, Array<string>>,
+  divisionTeamsById: ReadonlyMap<string, ProjectedDivisionTeam>,
+): { winner: string; reason: TiebreakerReason } {
+  const divisionIds = new Set(
+    initialCandidates.map((teamId) => ctx.teamsById.get(teamId)?.divisionId ?? ''),
+  )
+
+  if (divisionIds.size === 1) {
+    const divisionId = ctx.teamsById.get(initialCandidates[0]!)?.divisionId ?? ''
+    const stickyOrder = stickyDivisionOrderByDivisionId.get(divisionId) ?? []
+    const winner = initialCandidates.toSorted((a, b) => {
+      const ia = stickyOrder.indexOf(a)
+      const ib = stickyOrder.indexOf(b)
+      return (ia === -1 ? Number.MAX_SAFE_INTEGER : ia) - (ib === -1 ? Number.MAX_SAFE_INTEGER : ib)
+    })[0]!
+    const reason = divisionTeamsById.get(winner)?.tiebreakerReason ?? 'unresolved_tie'
+    return { winner, reason }
+  }
+
+  const candidates = preTrimWildCardByDivision(
+    initialCandidates,
+    ctx,
+    stickyDivisionOrderByDivisionId,
+  )
+  if (candidates.length === 1) {
+    const winner = candidates[0]!
+    const reason = divisionTeamsById.get(winner)?.tiebreakerReason ?? 'unresolved_tie'
+    return { winner, reason }
+  }
+
+  // Residual 2-club restarts at Step 1 (2-club H2H); residual 3+ restarts at Step 2 (3+ H2H sweep).
+  return runTiebreakerLadder(candidates, OFFICIAL_WILDCARD_STEPS, (group, step) =>
+    selectLeadersForWildCardStep(group, step, ctx),
+  )
+}
+
+function makeZeroDelta(
+  record: TeamRecord,
+  divisionRank: number,
+  playoffSeed: number | null,
+): TeamProjectionDelta {
+  return {
+    wins: 0,
+    losses: 0,
+    ties: 0,
+    divisionRank: 0,
+    playoffSeed: playoffSeed !== null ? 0 : null,
+    playoffStatus: playoffSeed !== null ? 'unchanged_in' : 'unchanged_out',
+    actualRecord: record,
+    actualDivisionRank: divisionRank,
+    actualPlayoffSeed: playoffSeed,
+  }
+}
+
+function diffAgainstActual(
+  projected: ProjectedDivisionTeam,
+  actual: ProjectedDivisionTeam,
+): TeamProjectionDelta {
+  const projectedIn = projected.playoffSeed !== null
+  const actualIn = actual.playoffSeed !== null
+
+  let playoffStatus: PlayoffStatusDelta
+  if (projectedIn && !actualIn) playoffStatus = 'in'
+  else if (!projectedIn && actualIn) playoffStatus = 'out'
+  else if (projectedIn && actualIn) playoffStatus = 'unchanged_in'
+  else playoffStatus = 'unchanged_out'
+
+  return {
+    wins: projected.record.wins - actual.record.wins,
+    losses: projected.record.losses - actual.record.losses,
+    ties: projected.record.ties - actual.record.ties,
+    divisionRank: actual.divisionRank - projected.divisionRank,
+    playoffSeed:
+      projected.playoffSeed !== null && actual.playoffSeed !== null
+        ? actual.playoffSeed - projected.playoffSeed
+        : null,
+    playoffStatus,
+    actualRecord: actual.record,
+    actualDivisionRank: actual.divisionRank,
+    actualPlayoffSeed: actual.playoffSeed,
+  }
+}
+
+function seedConferencePlayoffs(
+  divisions: ReadonlyArray<ProjectedDivisionStandings>,
+  overallRecords: ReadonlyMap<string, MutableRecord>,
+  ctx: TeamComputationContext,
+  stickyDivisionOrderByDivisionId: ReadonlyMap<string, Array<string>>,
+): Array<ProjectedPlayoffSeed> {
+  const divisionTeamsById = new Map<string, ProjectedDivisionTeam>()
+  const divisionNameById = new Map<string, string>()
+  const divisionWinnerIds: Array<string> = []
+  const wildCardPool: Array<string> = []
+
+  for (const division of divisions) {
+    divisionNameById.set(division.divisionId, division.divisionName)
+    for (const team of division.teams) {
+      divisionTeamsById.set(team.teamId, team)
+      if (team.divisionRank === 1) {
+        divisionWinnerIds.push(team.teamId)
+      } else {
+        wildCardPool.push(team.teamId)
+      }
+    }
+  }
+
+  const orderedEntries: Array<{
+    teamId: string
+    isDivisionWinner: boolean
+    tiebreakerReason: TiebreakerReason | null
+    unresolvedTie: boolean
+  }> = []
+
+  // 1. Seed division winners (1..N, typically 1..4) using the Wild Card ladder
+  const sortedDivWinners = divisionWinnerIds.toSorted((a, b) => {
+    const ra = recordToRational(overallRecords.get(a) ?? emptyRecord())
+    const rb = recordToRational(overallRecords.get(b) ?? emptyRecord())
+    return compareRational(rb, ra) || (a < b ? -1 : a > b ? 1 : 0)
+  })
+
+  let i = 0
+  while (i < sortedDivWinners.length) {
+    const groupRational = recordToRational(
+      overallRecords.get(sortedDivWinners[i]!) ?? emptyRecord(),
+    )
+    let j = i + 1
+    while (
+      j < sortedDivWinners.length &&
+      compareRational(
+        recordToRational(overallRecords.get(sortedDivWinners[j]!) ?? emptyRecord()),
+        groupRational,
+      ) === 0
+    ) {
+      j += 1
+    }
+
+    const tiedGroup = sortedDivWinners.slice(i, j)
+    if (tiedGroup.length === 1) {
+      orderedEntries.push({
+        teamId: tiedGroup[0]!,
+        isDivisionWinner: true,
+        tiebreakerReason: null,
+        unresolvedTie: false,
+      })
+    } else {
+      const ranked = rankTiedGroup(tiedGroup, (remaining) =>
+        pickWildCardWinner(remaining, ctx, stickyDivisionOrderByDivisionId, divisionTeamsById),
+      )
+      for (const entry of ranked) {
+        orderedEntries.push({ ...entry, isDivisionWinner: true })
+      }
+    }
+    i = j
+  }
+
+  // 2. Iteratively select Wild Card seats (typically 5..7), repeating per seat
+  const maxSeeds = Math.min(PLAYOFF_SEEDS_PER_CONFERENCE, divisionTeamsById.size)
+  let remainingPool = [...wildCardPool]
+  let prevTiedBucketRational: Rational | null = null
+  let prevTiedBucketReason: TiebreakerReason | null = null
+
+  while (orderedEntries.length < maxSeeds && remainingPool.length > 0) {
+    let bestRational: Rational | null = null
+    for (const teamId of remainingPool) {
+      const r = recordToRational(overallRecords.get(teamId) ?? emptyRecord())
+      if (bestRational === null || compareRational(r, bestRational) > 0) {
+        bestRational = r
+      }
+    }
+
+    const tiedGroup = remainingPool.filter(
+      (teamId) =>
+        compareRational(
+          recordToRational(overallRecords.get(teamId) ?? emptyRecord()),
+          bestRational!,
+        ) === 0,
+    )
+
+    if (tiedGroup.length === 1) {
+      const teamId = tiedGroup[0]!
+      const inheritedReason =
+        prevTiedBucketRational !== null &&
+        compareRational(prevTiedBucketRational, bestRational!) === 0
+          ? prevTiedBucketReason
+          : null
+      orderedEntries.push({
+        teamId,
+        isDivisionWinner: false,
+        tiebreakerReason: inheritedReason,
+        unresolvedTie: inheritedReason !== null && isPostSosReason(inheritedReason),
+      })
+      remainingPool = remainingPool.filter((id) => id !== teamId)
+      prevTiedBucketRational = null
+      prevTiedBucketReason = null
+    } else {
+      const { winner, reason } = pickWildCardWinner(
+        tiedGroup,
+        ctx,
+        stickyDivisionOrderByDivisionId,
+        divisionTeamsById,
+      )
+      orderedEntries.push({
+        teamId: winner,
+        isDivisionWinner: false,
+        tiebreakerReason: reason,
+        unresolvedTie: isPostSosReason(reason),
+      })
+      remainingPool = remainingPool.filter((id) => id !== winner)
+      prevTiedBucketRational = bestRational
+      prevTiedBucketReason = reason
+    }
+  }
+
+  return orderedEntries.map((entry, idx) => {
+    const team = divisionTeamsById.get(entry.teamId)!
+    const seed = idx + 1
+    team.playoffSeed = seed
+    team.isDivisionWinner = entry.isDivisionWinner
+    team.delta = makeZeroDelta(team.record, team.divisionRank, seed)
+
+    return {
+      seed,
+      teamId: team.teamId,
+      shortName: team.shortName,
+      fullName: team.fullName,
+      divisionId: team.divisionId,
+      divisionName: divisionNameById.get(team.divisionId) ?? team.divisionId,
+      conference: team.conference,
+      isDivisionWinner: entry.isDivisionWinner,
+      hasBye: seed === 1,
+      record: team.record,
+      conferenceRecord: team.conferenceRecord,
+      sov: team.sov,
+      sos: team.sos,
+      tiebreakerReason: entry.tiebreakerReason,
+      unresolvedTie: entry.unresolvedTie,
+      delta: team.delta,
+    }
+  })
 }
 
 export function computeProjectedStandings(input: ProjectionInput): ProjectedStandingsComputation {
@@ -639,6 +1030,8 @@ export function computeProjectedStandings(input: ProjectionInput): ProjectedStan
         divisionId: meta.divisionId,
         conference: meta.conference,
         divisionRank: index + 1,
+        playoffSeed: null,
+        isDivisionWinner: index === 0,
         record: overall,
         divisionRecord,
         conferenceRecord,
@@ -652,6 +1045,7 @@ export function computeProjectedStandings(input: ProjectionInput): ProjectedStan
         actualPointDiff: actualPointDiffByTeam.get(entry.teamId) ?? 0,
         tiebreakerReason: entry.tiebreakerReason,
         unresolvedTie: entry.unresolvedTie,
+        delta: makeZeroDelta(overall, index + 1, null),
       }
     })
 
@@ -673,12 +1067,22 @@ export function computeProjectedStandings(input: ProjectionInput): ProjectedStan
 
   const conferences: Array<ProjectedConferenceStandings> = CONFERENCE_ORDER.filter((c) =>
     divisionsByConference.has(c),
-  ).map((conference) => ({
-    conference,
-    divisions: (divisionsByConference.get(conference) ?? []).toSorted((a, b) =>
+  ).map((conference) => {
+    const divisions = (divisionsByConference.get(conference) ?? []).toSorted((a, b) =>
       a.divisionName.localeCompare(b.divisionName),
-    ),
-  }))
+    )
+    const playoffSeeds = seedConferencePlayoffs(
+      divisions,
+      overallRecords,
+      ctx,
+      stickyDivisionOrderByDivisionId,
+    )
+    return {
+      conference,
+      divisions,
+      playoffSeeds,
+    }
+  })
 
   return {
     coverage: {
@@ -689,5 +1093,48 @@ export function computeProjectedStandings(input: ProjectionInput): ProjectedStan
     },
     conferences,
     stickyDivisionOrderByDivisionId,
+  }
+}
+
+export function attachActualDeltas(
+  projected: ProjectedStandingsComputation,
+  actual: ProjectedStandingsComputation,
+): ProjectedStandingsComputation {
+  const actualByTeamId = new Map<string, ProjectedDivisionTeam>()
+  for (const conf of actual.conferences) {
+    for (const div of conf.divisions) {
+      for (const team of div.teams) {
+        actualByTeamId.set(team.teamId, team)
+      }
+    }
+  }
+
+  const conferences = projected.conferences.map((conf) => {
+    const deltaByTeamId = new Map<string, TeamProjectionDelta>()
+    const divisions = conf.divisions.map((div) => ({
+      ...div,
+      teams: div.teams.map((team) => {
+        const actualTeam = actualByTeamId.get(team.teamId)
+        const delta = actualTeam ? diffAgainstActual(team, actualTeam) : team.delta
+        deltaByTeamId.set(team.teamId, delta)
+        return { ...team, delta }
+      }),
+    }))
+
+    const playoffSeeds = conf.playoffSeeds.map((seed) => ({
+      ...seed,
+      delta: deltaByTeamId.get(seed.teamId) ?? seed.delta,
+    }))
+
+    return {
+      ...conf,
+      divisions,
+      playoffSeeds,
+    }
+  })
+
+  return {
+    ...projected,
+    conferences,
   }
 }
