@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
+  compareHostingPriority,
   computeBracketInvalidationCascade,
   deriveProjectedBracket,
   evaluateBracketEditability,
   resolveBracketLock,
+  summarizeBracketRecord,
   type BracketCurrentPick,
 } from '../src/lib/bracket-engine'
 import type {
@@ -420,5 +422,378 @@ describe('Projected Bracket derivation and NFL reseeding', () => {
     expect(byId.get('2026:POST:AFC:CONF')?.eligibleTeamIds).not.toContain('LAC')
     expect(byId.get('2026:POST:SB')?.eligibleTeamIds).not.toContain('LAC')
     expect(byId.get('2026:POST:AFC:CONF')?.eligibleTeamIds).toContain('HOU')
+  })
+})
+
+describe('Progressive actuals, actual winner advancement, and postseason grading', () => {
+  test('replaces projected sides progressively and independently with actual sides while preserving Game identity', () => {
+    const conferences = makeConferences(DEFAULT_AFC, DEFAULT_NFC)
+
+    // Actual AFC WC:2-7 has only home BUF set (away still projected DEN);
+    // Actual AFC DIV:1 has home KC set while away is projected from picks (or TBD when unpicked).
+    const bracketWithPicks = deriveProjectedBracket({
+      season: 2026,
+      conferences,
+      postseasonGames: [
+        {
+          gameId: '2026:POST:AFC:WC:2-7',
+          kickoffAt: null,
+          actualHomeTeamId: 'BUF',
+          actualAwayTeamId: null,
+          result: null,
+        },
+        {
+          gameId: '2026:POST:AFC:DIV:1',
+          kickoffAt: null,
+          actualHomeTeamId: 'KC',
+          actualAwayTeamId: null,
+          result: null,
+        },
+      ],
+      currentBracketPicks: new Map([
+        makePick('2026:POST:AFC:WC:2-7', 'BUF'),
+        makePick('2026:POST:AFC:WC:3-6', 'BAL'),
+        makePick('2026:POST:AFC:WC:4-5', 'HOU'),
+      ]),
+    })
+    const byIdWithPicks = new Map(bracketWithPicks.slots.map((s) => [s.gameId, s]))
+
+    const wc27 = byIdWithPicks.get('2026:POST:AFC:WC:2-7')!
+    expect(wc27.gameId).toBe('2026:POST:AFC:WC:2-7')
+    expect(wc27.homeTeam?.teamId).toBe('BUF')
+    expect(wc27.homeTeamSource).toBe('actual')
+    expect(wc27.awayTeam?.teamId).toBe('DEN')
+    expect(wc27.awayTeamSource).toBe('projected')
+
+    const div1 = byIdWithPicks.get('2026:POST:AFC:DIV:1')!
+    expect(div1.homeTeam?.teamId).toBe('KC')
+    expect(div1.homeTeamSource).toBe('actual')
+    expect(div1.awayTeam?.teamId).toBe('HOU')
+    expect(div1.awayTeamSource).toBe('projected')
+
+    // With no WC picks, AFC DIV:1 has actual home KC beside a TBD away side
+    const bracketUnpicked = deriveProjectedBracket({
+      season: 2026,
+      conferences,
+      postseasonGames: [
+        {
+          gameId: '2026:POST:AFC:DIV:1',
+          kickoffAt: null,
+          actualHomeTeamId: 'KC',
+          actualAwayTeamId: null,
+          result: null,
+        },
+      ],
+      currentBracketPicks: new Map(),
+    })
+    const div1Unpicked = bracketUnpicked.slots.find((s) => s.gameId === '2026:POST:AFC:DIV:1')!
+    expect(div1Unpicked.homeTeam?.teamId).toBe('KC')
+    expect(div1Unpicked.homeTeamSource).toBe('actual')
+    expect(div1Unpicked.awayTeam).toBeNull()
+    expect(div1Unpicked.awayTeamSource).toBeNull()
+
+    // When an actual home team collides with the opposite projected away team, the colliding projected side becomes TBD
+    const bracketCollision = deriveProjectedBracket({
+      season: 2026,
+      conferences,
+      postseasonGames: [
+        {
+          gameId: '2026:POST:AFC:WC:2-7',
+          kickoffAt: null,
+          actualHomeTeamId: 'DEN', // DEN is projected #7 away in DEFAULT_AFC
+          actualAwayTeamId: null,
+          result: null,
+        },
+      ],
+      currentBracketPicks: new Map(),
+    })
+    const wc27Collision = bracketCollision.slots.find((s) => s.gameId === '2026:POST:AFC:WC:2-7')!
+    expect(wc27Collision.homeTeam?.teamId).toBe('DEN')
+    expect(wc27Collision.homeTeamSource).toBe('actual')
+    expect(wc27Collision.awayTeam).toBeNull()
+    expect(wc27Collision.awayTeamSource).toBeNull()
+  })
+
+  test('advances actual winners through fixed rows with NFL reseeding and division-champion hosting priority', () => {
+    const conferences = makeConferences(DEFAULT_AFC, DEFAULT_NFC)
+
+    // Actual Wild Card field set; actual WC results:
+    // #2 BUF beats #7 DEN, #3 BAL beats #6 PIT, #5 LAC upsets #4 HOU.
+    // Actual Divisional results: #5 LAC upsets #1 KC in DIV:1; #2 BUF beats #3 BAL in DIV:2.
+    // Notice ref_game for DIV:2 and CONF have NULL teams — actual winners must still advance!
+    // In AFC CONF, #2 BUF (division champion) MUST host #5 LAC (non-division champion).
+    const bracket = deriveProjectedBracket({
+      season: 2026,
+      conferences,
+      postseasonGames: [
+        {
+          gameId: '2026:POST:AFC:WC:2-7',
+          kickoffAt: null,
+          actualHomeTeamId: 'BUF',
+          actualAwayTeamId: 'DEN',
+          result: { status: 'final', winningTeamId: 'BUF', homeScore: 24, awayScore: 17 },
+        },
+        {
+          gameId: '2026:POST:AFC:WC:3-6',
+          kickoffAt: null,
+          actualHomeTeamId: 'BAL',
+          actualAwayTeamId: 'PIT',
+          result: { status: 'final', winningTeamId: 'BAL', homeScore: 20, awayScore: 13 },
+        },
+        {
+          gameId: '2026:POST:AFC:WC:4-5',
+          kickoffAt: null,
+          actualHomeTeamId: 'HOU',
+          actualAwayTeamId: 'LAC',
+          result: { status: 'final', winningTeamId: 'LAC', homeScore: 17, awayScore: 27 },
+        },
+        {
+          gameId: '2026:POST:AFC:DIV:1',
+          kickoffAt: null,
+          actualHomeTeamId: 'KC',
+          actualAwayTeamId: null,
+          result: { status: 'final', winningTeamId: 'LAC', homeScore: 23, awayScore: 26 },
+        },
+        {
+          gameId: '2026:POST:AFC:DIV:2',
+          kickoffAt: null,
+          actualHomeTeamId: null,
+          actualAwayTeamId: null,
+          result: { status: 'final', winningTeamId: 'BUF', homeScore: 28, awayScore: 25 },
+        },
+        {
+          gameId: '2026:POST:AFC:CONF',
+          kickoffAt: null,
+          actualHomeTeamId: null,
+          actualAwayTeamId: null,
+          result: { status: 'final', winningTeamId: 'BUF', homeScore: 30, awayScore: 21 },
+        },
+      ],
+      // Player had picked chalk (HOU over LAC, KC over HOU), completely diverged from actuals
+      currentBracketPicks: new Map([
+        makePick('2026:POST:AFC:WC:4-5', 'HOU'),
+        makePick('2026:POST:AFC:DIV:1', 'KC'),
+      ]),
+      isBracketLocked: true,
+    })
+
+    const byId = new Map(bracket.slots.map((s) => [s.gameId, s]))
+
+    // DIV:1 actual: #1 KC hosts #5 LAC
+    expect(byId.get('2026:POST:AFC:DIV:1')?.homeTeam?.teamId).toBe('KC')
+    expect(byId.get('2026:POST:AFC:DIV:1')?.homeTeamSource).toBe('actual')
+    expect(byId.get('2026:POST:AFC:DIV:1')?.awayTeam?.teamId).toBe('LAC')
+    expect(byId.get('2026:POST:AFC:DIV:1')?.awayTeamSource).toBe('actual')
+
+    // DIV:2 actual: #2 BUF hosts #3 BAL
+    expect(byId.get('2026:POST:AFC:DIV:2')?.homeTeam?.teamId).toBe('BUF')
+    expect(byId.get('2026:POST:AFC:DIV:2')?.homeTeamSource).toBe('actual')
+    expect(byId.get('2026:POST:AFC:DIV:2')?.awayTeam?.teamId).toBe('BAL')
+    expect(byId.get('2026:POST:AFC:DIV:2')?.awayTeamSource).toBe('actual')
+
+    // AFC CONF actual: #2 BUF (div champ) hosts #5 LAC (wild card)
+    expect(byId.get('2026:POST:AFC:CONF')?.homeTeam?.teamId).toBe('BUF')
+    expect(byId.get('2026:POST:AFC:CONF')?.homeTeamSource).toBe('actual')
+    expect(byId.get('2026:POST:AFC:CONF')?.awayTeam?.teamId).toBe('LAC')
+    expect(byId.get('2026:POST:AFC:CONF')?.awayTeamSource).toBe('actual')
+
+    // Super Bowl: AFC actual winner BUF advances to away side while NFC side remains TBD
+    expect(byId.get('2026:POST:SB')?.awayTeam?.teamId).toBe('BUF')
+    expect(byId.get('2026:POST:SB')?.awayTeamSource).toBe('actual')
+    expect(byId.get('2026:POST:SB')?.homeTeam).toBeNull()
+    expect(byId.get('2026:POST:SB')?.homeTeamSource).toBeNull()
+  })
+
+  test('resolves guaranteed actual Divisional host on partial Wild Card results beside projected or TBD away side', () => {
+    const conferences = makeConferences(DEFAULT_AFC, DEFAULT_NFC)
+
+    // Actual WC field set; WC:2-7 (BUF wins) and WC:4-5 (LAC wins) are final, WC:3-6 (BAL vs PIT) is unplayed.
+    // Regardless of whether BAL (#3) or PIT (#6) wins WC:3-6, #2 BUF is guaranteed to host DIV:2!
+    const games = [
+      {
+        gameId: '2026:POST:AFC:WC:2-7',
+        kickoffAt: null,
+        actualHomeTeamId: 'BUF',
+        actualAwayTeamId: 'DEN',
+        result: { status: 'final' as const, winningTeamId: 'BUF', homeScore: 24, awayScore: 17 },
+      },
+      {
+        gameId: '2026:POST:AFC:WC:3-6',
+        kickoffAt: null,
+        actualHomeTeamId: 'BAL',
+        actualAwayTeamId: 'PIT',
+        result: null,
+      },
+      {
+        gameId: '2026:POST:AFC:WC:4-5',
+        kickoffAt: null,
+        actualHomeTeamId: 'HOU',
+        actualAwayTeamId: 'LAC',
+        result: { status: 'final' as const, winningTeamId: 'LAC', homeScore: 17, awayScore: 27 },
+      },
+      {
+        gameId: '2026:POST:AFC:DIV:1',
+        kickoffAt: null,
+        actualHomeTeamId: 'KC',
+        actualAwayTeamId: null,
+        result: null,
+      },
+    ]
+
+    // With Player's pick of BAL in WC:3-6: DIV:2 is actual BUF vs projected BAL; DIV:1 is actual KC vs projected LAC
+    const withPick = deriveProjectedBracket({
+      season: 2026,
+      conferences,
+      postseasonGames: games,
+      currentBracketPicks: new Map([makePick('2026:POST:AFC:WC:3-6', 'BAL')]),
+      isBracketLocked: true,
+    })
+    const withPickById = new Map(withPick.slots.map((s) => [s.gameId, s]))
+    expect(withPickById.get('2026:POST:AFC:DIV:2')?.homeTeam?.teamId).toBe('BUF')
+    expect(withPickById.get('2026:POST:AFC:DIV:2')?.homeTeamSource).toBe('actual')
+    expect(withPickById.get('2026:POST:AFC:DIV:2')?.awayTeam?.teamId).toBe('BAL')
+    expect(withPickById.get('2026:POST:AFC:DIV:2')?.awayTeamSource).toBe('projected')
+
+    // Without a WC:3-6 pick: DIV:2 is actual BUF vs TBD!
+    const withoutPick = deriveProjectedBracket({
+      season: 2026,
+      conferences,
+      postseasonGames: games,
+      currentBracketPicks: new Map(),
+      isBracketLocked: true,
+    })
+    const withoutPickById = new Map(withoutPick.slots.map((s) => [s.gameId, s]))
+    expect(withoutPickById.get('2026:POST:AFC:DIV:2')?.homeTeam?.teamId).toBe('BUF')
+    expect(withoutPickById.get('2026:POST:AFC:DIV:2')?.homeTeamSource).toBe('actual')
+    expect(withoutPickById.get('2026:POST:AFC:DIV:2')?.awayTeam).toBeNull()
+    expect(withoutPickById.get('2026:POST:AFC:DIV:2')?.awayTeamSource).toBeNull()
+  })
+
+  test('prevents a non-division champion from hosting while a division champion remains', () => {
+    const divChamp = {
+      teamId: 'HOU',
+      shortName: 'Texans',
+      fullName: 'Houston Texans',
+      conference: 'AFC' as const,
+      seed: 4,
+      isDivisionWinner: true,
+    }
+    const wildCard = {
+      teamId: 'LAC',
+      shortName: 'Chargers',
+      fullName: 'Los Angeles Chargers',
+      conference: 'AFC' as const,
+      seed: 5,
+      isDivisionWinner: false,
+    }
+    // Even if a non-division champion somehow carried a lower seed number, division champion still hosts
+    const hypotheticalLowSeedWildCard = { ...wildCard, seed: 2 }
+    expect(compareHostingPriority(divChamp, wildCard)).toBeLessThan(0)
+    expect(compareHostingPriority(divChamp, hypotheticalLowSeedWildCard)).toBeLessThan(0)
+  })
+
+  test('derives per-cell Grades and postseason W-L-A following Bracket Lock closure semantics', () => {
+    const conferences = makeConferences(DEFAULT_AFC, DEFAULT_NFC)
+    const picks = new Map<string, BracketCurrentPick>([
+      makePick('2026:POST:AFC:WC:2-7', 'BUF'), // actual winner BUF -> 1
+      makePick('2026:POST:AFC:WC:4-5', 'HOU'), // actual winner LAC -> 0 (losing participant)
+      makePick('2026:POST:AFC:CONF', 'BUF'), // actual winner BUF over LAC (opponent differed from projected KC) -> 1
+      makePick('2026:POST:SB', 'BAL'), // actual SB BUF vs DET (winner BUF) -> 0 (non-participant)
+      // All other 9 slots blank!
+    ])
+
+    // Before Bracket Lock (no results yet): 4 pending, 0 absent (blanks are unpicked, not Absent)
+    const beforeLock = deriveProjectedBracket({
+      season: 2026,
+      conferences,
+      postseasonGames: [],
+      currentBracketPicks: picks,
+      isBracketLocked: false,
+    })
+    const beforeRecord = summarizeBracketRecord(beforeLock.slots)
+    expect(beforeRecord).toEqual({
+      wins: 0,
+      losses: 0,
+      absent: 0,
+      pending: 4,
+      points: 0,
+      attempted: 0,
+      accuracy: null,
+    })
+
+    // Immediately after Bracket Lock (no results yet): 4 pending, 9 Absent!
+    const lockedNoResults = deriveProjectedBracket({
+      season: 2026,
+      conferences,
+      postseasonGames: [],
+      currentBracketPicks: picks,
+      isBracketLocked: true,
+    })
+    const lockedNoResultsRecord = summarizeBracketRecord(lockedNoResults.slots)
+    expect(lockedNoResultsRecord).toEqual({
+      wins: 0,
+      losses: 0,
+      absent: 9,
+      pending: 4,
+      points: 0,
+      attempted: 0,
+      accuracy: null,
+    })
+
+    // After Results arrive: 2 wins (incl. diverged-opponent AFC CONF), 2 losses (losing + non-participant), 9 Absent
+    const withResults = deriveProjectedBracket({
+      season: 2026,
+      conferences,
+      postseasonGames: [
+        {
+          gameId: '2026:POST:AFC:WC:2-7',
+          kickoffAt: null,
+          actualHomeTeamId: 'BUF',
+          actualAwayTeamId: 'DEN',
+          result: { status: 'final', winningTeamId: 'BUF', homeScore: 24, awayScore: 17 },
+        },
+        {
+          gameId: '2026:POST:AFC:WC:4-5',
+          kickoffAt: null,
+          actualHomeTeamId: 'HOU',
+          actualAwayTeamId: 'LAC',
+          result: { status: 'final', winningTeamId: 'LAC', homeScore: 20, awayScore: 27 },
+        },
+        {
+          gameId: '2026:POST:AFC:CONF',
+          kickoffAt: null,
+          actualHomeTeamId: 'BUF',
+          actualAwayTeamId: 'LAC',
+          result: { status: 'final', winningTeamId: 'BUF', homeScore: 30, awayScore: 21 },
+        },
+        {
+          gameId: '2026:POST:SB',
+          kickoffAt: null,
+          actualHomeTeamId: 'DET',
+          actualAwayTeamId: 'BUF',
+          result: { status: 'final', winningTeamId: 'BUF', homeScore: 27, awayScore: 31 },
+        },
+      ],
+      currentBracketPicks: picks,
+      isBracketLocked: true,
+    })
+    const byId = new Map(withResults.slots.map((s) => [s.gameId, s]))
+    expect(byId.get('2026:POST:AFC:WC:2-7')?.grade).toBe(1)
+    expect(byId.get('2026:POST:AFC:WC:4-5')?.grade).toBe(0)
+    expect(byId.get('2026:POST:AFC:CONF')?.grade).toBe(1)
+    expect(byId.get('2026:POST:SB')?.grade).toBe(0)
+    expect(byId.get('2026:POST:NFC:WC:2-7')?.grade).toBeNull()
+    expect(byId.get('2026:POST:NFC:WC:2-7')?.outcomeKind).toBe('absent')
+
+    const finalRecord = summarizeBracketRecord(withResults.slots)
+    expect(finalRecord).toEqual({
+      wins: 2,
+      losses: 2,
+      absent: 9,
+      pending: 0,
+      points: 2,
+      attempted: 4,
+      accuracy: 0.5,
+    })
   })
 })

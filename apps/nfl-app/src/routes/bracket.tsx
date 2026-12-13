@@ -9,14 +9,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@ui-sdk/react/select'
-import { AlertTriangle, Check, ChevronDown, Lock, Trophy } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { AlertTriangle, Check, ChevronDown, Lock, Trophy, X } from 'lucide-react'
+import { useMemo, useState, useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
 import { readAuthCookie } from '@/lib/auth-cookie'
 import {
   loadProjectedBracket,
   saveBracketPick,
+  type BracketSideSource,
   type BracketSlotView,
   type BracketTeamSlot,
   type ProjectedBracketResult,
@@ -87,8 +88,65 @@ function formatLockInstant(epochSec: number | null): string {
   return lockDateFormatter.format(new Date(epochSec * 1000))
 }
 
-function formatPlayerLabel(player: { displayName: string; isCurrentUser: boolean }): string {
-  return player.isCurrentUser ? `${player.displayName} (you)` : player.displayName
+function formatCountdown(ms: number): string {
+  if (ms <= 0) return 'Locked'
+  const totalSeconds = Math.floor(ms / 1000)
+  const days = Math.floor(totalSeconds / 86_400)
+  const hours = Math.floor((totalSeconds % 86_400) / 3600)
+  const minutes = Math.floor((totalSeconds % 3600) / 60)
+  if (days > 0) return `${days}d ${hours}h`
+  if (hours > 0) return `${hours}h ${minutes}m`
+  return `${minutes}m`
+}
+
+let cachedClientClockMs = Math.floor(Date.now() / 30_000) * 30_000
+
+function subscribeClock(onTick: () => void): () => void {
+  const id = setInterval(() => {
+    cachedClientClockMs = Math.floor(Date.now() / 30_000) * 30_000
+    onTick()
+  }, 30_000)
+  return () => clearInterval(id)
+}
+
+function getClientClockMs(): number {
+  return cachedClientClockMs
+}
+
+function getServerClockMs(): null {
+  return null
+}
+
+function useBracketLockCountdown(lockAt: number | null, serverIsLocked: boolean) {
+  const nowMs = useSyncExternalStore(subscribeClock, getClientClockMs, getServerClockMs)
+  if (lockAt === null || !Number.isFinite(lockAt)) {
+    return {
+      isLocked: serverIsLocked,
+      countdown: null as string | null,
+      formatted: formatLockInstant(lockAt),
+    }
+  }
+  const remainingMs = nowMs === null ? null : lockAt * 1000 - nowMs
+  const isLocked = serverIsLocked || (remainingMs !== null && remainingMs <= 0)
+  return {
+    isLocked,
+    countdown: !isLocked && remainingMs !== null ? formatCountdown(remainingMs) : null,
+    formatted: formatLockInstant(lockAt),
+  }
+}
+
+function formatPlayerLabel(player: {
+  displayName: string
+  isCurrentUser: boolean
+  repickCount: number
+}): string {
+  const base = player.isCurrentUser ? `${player.displayName} (you)` : player.displayName
+  return player.repickCount > 0 ? `${base} · ${player.repickCount} to re-pick` : base
+}
+
+function formatAccuracy(accuracy: number | null): string {
+  if (accuracy === null) return '—'
+  return `${Math.round(accuracy * 100)}%`
 }
 
 function formatShortSlotHeading(slot: BracketSlotView): string {
@@ -113,7 +171,10 @@ function formatShortSlotHeading(slot: BracketSlotView): string {
 function BracketTeamButton({
   slot,
   team,
+  source,
   roleLabel,
+  score,
+  isActualWinner,
   isSelected,
   canEdit,
   isSaving,
@@ -121,7 +182,10 @@ function BracketTeamButton({
 }: {
   slot: BracketSlotView
   team: BracketTeamSlot | null
+  source: BracketSideSource | null
   roleLabel: string
+  score: number | null
+  isActualWinner: boolean
   isSelected: boolean
   canEdit: boolean
   isSaving: boolean
@@ -131,7 +195,7 @@ function BracketTeamButton({
     return (
       <div
         aria-label={`${slot.label} ${roleLabel}: TBD`}
-        className="border-border/70 bg-muted/25 text-muted-foreground flex h-10 items-center justify-between border px-2.5 text-xs"
+        className="border-border/70 bg-muted/25 text-muted-foreground flex h-10 items-center justify-between border border-dashed px-2.5 text-xs"
       >
         <span className="font-mono text-[11px] font-semibold tracking-wider uppercase">TBD</span>
         <span className="font-mono text-[10px] uppercase">{roleLabel}</span>
@@ -151,19 +215,22 @@ function BracketTeamButton({
         isSelected
           ? 'border-primary bg-primary text-primary-foreground font-semibold'
           : 'border-border bg-background text-foreground hover:bg-accent hover:text-accent-foreground',
-        (!canEdit || isSaving) && 'cursor-default opacity-80 hover:bg-background',
+        (!canEdit || isSaving) && 'cursor-default opacity-90 hover:bg-background',
         isSelected && (!canEdit || isSaving) && 'hover:bg-primary',
+        isActualWinner && !isSelected && 'border-emerald-600/50 dark:border-emerald-400/50',
       )}
     >
       <span className="flex min-w-0 items-center gap-1.5">
-        <span
-          className={cn(
-            'font-mono text-[10px] tabular-nums',
-            isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground',
-          )}
-        >
-          #{team.seed}
-        </span>
+        {team.seed > 0 && (
+          <span
+            className={cn(
+              'font-mono text-[10px] tabular-nums',
+              isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground',
+            )}
+          >
+            #{team.seed}
+          </span>
+        )}
         <span className="font-mono font-bold">{team.teamId}</span>
         <span
           className={cn(
@@ -176,40 +243,115 @@ function BracketTeamButton({
       </span>
 
       <span className="flex shrink-0 items-center gap-1.5">
-        <span
-          className={cn(
-            'font-mono text-[9px] uppercase',
-            isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground',
-          )}
-        >
-          {roleLabel}
-        </span>
+        {source === 'actual' && score === null && (
+          <span
+            className={cn(
+              'border px-1 py-px font-mono text-[8px] font-semibold tracking-wider uppercase',
+              isSelected
+                ? 'border-primary-foreground/40 text-primary-foreground/90'
+                : 'border-border bg-muted/60 text-muted-foreground',
+            )}
+          >
+            Actual
+          </span>
+        )}
+        {score !== null ? (
+          <span
+            className={cn(
+              'font-mono text-xs tabular-nums',
+              isActualWinner && 'font-bold',
+              isSelected ? 'text-primary-foreground' : 'text-foreground',
+            )}
+          >
+            {score}
+          </span>
+        ) : (
+          <span
+            className={cn(
+              'font-mono text-[9px] uppercase',
+              isSelected ? 'text-primary-foreground/80' : 'text-muted-foreground',
+            )}
+          >
+            {roleLabel}
+          </span>
+        )}
         {isSelected && <Check className="size-3.5 shrink-0" aria-hidden="true" />}
       </span>
     </button>
   )
 }
 
+function BracketSlotStatusBadge({
+  slot,
+  isBracketLocked,
+}: {
+  slot: BracketSlotView
+  isBracketLocked: boolean
+}) {
+  if (slot.outcomeKind === 'win') {
+    return (
+      <span
+        aria-label="Correct pick"
+        className="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold text-emerald-700 dark:text-emerald-400"
+      >
+        <Check className="size-3 shrink-0" aria-hidden="true" />
+        {slot.currentPick?.teamId}
+      </span>
+    )
+  }
+  if (slot.outcomeKind === 'loss') {
+    return (
+      <span
+        aria-label="Missed pick"
+        className="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold text-rose-700 dark:text-rose-400"
+      >
+        <X className="size-3 shrink-0" aria-hidden="true" />
+        {slot.currentPick?.teamId}
+      </span>
+    )
+  }
+  if (!isBracketLocked && slot.needsRepick) {
+    return (
+      <span className="border border-amber-500/50 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wide text-amber-800 uppercase dark:text-amber-300">
+        Re-pick
+      </span>
+    )
+  }
+  if (slot.outcomeKind === 'absent' || (isBracketLocked && slot.outcomeKind === 'unpicked')) {
+    return <span className="text-muted-foreground/70 font-mono text-[10px]">– Absent</span>
+  }
+  if (slot.currentPick) {
+    return (
+      <span className="text-muted-foreground font-mono text-[10px] font-semibold">
+        Pick: {slot.currentPick.teamId}
+      </span>
+    )
+  }
+  return <span className="text-muted-foreground/70 font-mono text-[10px]">Unpicked</span>
+}
+
 function BracketSlotCard({
   slot,
   canEdit,
+  isBracketLocked,
   isSaving,
   playoffTeamsById,
   onPick,
 }: {
   slot: BracketSlotView
   canEdit: boolean
+  isBracketLocked: boolean
   isSaving: boolean
   playoffTeamsById: Record<string, BracketTeamSlot>
   onPick: (slot: BracketSlotView, teamId: string) => void
 }) {
   const hasTbdSide = slot.awayTeam === null || slot.homeTeam === null
   const pickedTeamId = slot.currentPick?.teamId ?? null
-  const isBlindPick =
+  const isOffMatchupPick =
     pickedTeamId !== null &&
     pickedTeamId !== slot.awayTeam?.teamId &&
     pickedTeamId !== slot.homeTeam?.teamId
-  const blindPickTeam = isBlindPick && pickedTeamId ? playoffTeamsById[pickedTeamId] : null
+  const offMatchupTeam = isOffMatchupPick && pickedTeamId ? playoffTeamsById[pickedTeamId] : null
 
   const blindPickItems = useMemo(
     () =>
@@ -237,24 +379,20 @@ function BracketSlotCard({
         <h3 className="text-muted-foreground font-mono text-[10px] font-semibold tracking-[0.12em] uppercase">
           {formatShortSlotHeading(slot)}
         </h3>
-        {slot.needsRepick ? (
-          <span className="border border-amber-500/50 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[9px] font-bold tracking-wide text-amber-800 uppercase dark:text-amber-300">
-            Re-pick
-          </span>
-        ) : pickedTeamId ? (
-          <span className="text-muted-foreground font-mono text-[10px] font-semibold">
-            Pick: {pickedTeamId}
-          </span>
-        ) : (
-          <span className="text-muted-foreground/70 font-mono text-[10px]">Absent</span>
-        )}
+        <BracketSlotStatusBadge slot={slot} isBracketLocked={isBracketLocked} />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <BracketTeamButton
           slot={slot}
           team={slot.awayTeam}
+          source={slot.awayTeamSource}
           roleLabel={slot.isNeutralSite ? 'AFC' : 'Away'}
+          score={slot.result ? slot.result.awayScore : null}
+          isActualWinner={
+            slot.result?.winningTeamId !== null &&
+            slot.result?.winningTeamId === slot.awayTeam?.teamId
+          }
           isSelected={pickedTeamId !== null && pickedTeamId === slot.awayTeam?.teamId}
           canEdit={canEdit}
           isSaving={isSaving}
@@ -263,7 +401,13 @@ function BracketSlotCard({
         <BracketTeamButton
           slot={slot}
           team={slot.homeTeam}
+          source={slot.homeTeamSource}
           roleLabel={slot.isNeutralSite ? 'NFC' : 'Home'}
+          score={slot.result ? slot.result.homeScore : null}
+          isActualWinner={
+            slot.result?.winningTeamId !== null &&
+            slot.result?.winningTeamId === slot.homeTeam?.teamId
+          }
           isSelected={pickedTeamId !== null && pickedTeamId === slot.homeTeam?.teamId}
           canEdit={canEdit}
           isSaving={isSaving}
@@ -271,9 +415,12 @@ function BracketSlotCard({
         />
       </div>
 
-      {isBlindPick && blindPickTeam && (
+      {isOffMatchupPick && pickedTeamId && (
         <p className="border-primary/40 bg-primary/10 text-foreground border px-2 py-1 font-mono text-[10px]">
-          Blind pick: #{blindPickTeam.seed} {blindPickTeam.teamId} {blindPickTeam.shortName}
+          {isBracketLocked ? 'Locked pick: ' : 'Blind pick: '}
+          {offMatchupTeam && offMatchupTeam.seed > 0 ? `#${offMatchupTeam.seed} ` : ''}
+          {pickedTeamId}
+          {offMatchupTeam ? ` ${offMatchupTeam.shortName}` : ''}
         </p>
       )}
 
@@ -339,6 +486,13 @@ function BracketView({
     tone: 'info' | 'warning' | 'error'
     text: string
   } | null>(null)
+  const lockState = useBracketLockCountdown(data.bracketLockAt, data.isBracketLocked)
+  const showPostseasonRecord = lockState.isLocked || data.postseasonRecord.attempted > 0
+  const displayedAbsent =
+    lockState.isLocked && !data.isBracketLocked
+      ? data.postseasonRecord.absent +
+        data.slots.filter((slot) => slot.outcomeKind === 'unpicked').length
+      : data.postseasonRecord.absent
 
   const playerItems = useMemo(
     () =>
@@ -474,16 +628,30 @@ function BracketView({
 
         <div className="border-border text-muted-foreground mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs tabular-nums">
           <span className="inline-flex flex-wrap items-center gap-2">
-            <span className="text-foreground font-mono font-semibold">
-              {data.pickedCount} / {data.slots.length} picked
-            </span>
+            {showPostseasonRecord ? (
+              <span
+                aria-label="Postseason Record"
+                className="text-foreground font-mono font-semibold"
+              >
+                {data.postseasonRecord.wins}-{data.postseasonRecord.losses}-{displayedAbsent}
+                {data.postseasonRecord.attempted > 0 && (
+                  <span className="text-muted-foreground ml-1.5 font-normal">
+                    ({formatAccuracy(data.postseasonRecord.accuracy)})
+                  </span>
+                )}
+              </span>
+            ) : (
+              <span className="text-foreground font-mono font-semibold">
+                {data.pickedCount} / {data.slots.length} picked
+              </span>
+            )}
             <span>·</span>
             <span>
               {data.targetPlayer.isCurrentUser
                 ? 'Your Playoff Projection & Bracket'
                 : `Viewing ${data.targetPlayer.displayName}'s Bracket (read-only)`}
             </span>
-            {data.repickCount > 0 && (
+            {!lockState.isLocked && data.repickCount > 0 && (
               <span className="inline-flex items-center gap-1 border border-amber-500/50 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:text-amber-300">
                 <AlertTriangle className="size-3 shrink-0" aria-hidden="true" />
                 {data.repickCount} to re-pick
@@ -494,19 +662,50 @@ function BracketView({
           <span
             className={cn(
               'inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold',
-              data.isBracketLocked ? 'text-rose-700 dark:text-rose-400' : 'text-foreground',
+              lockState.isLocked ? 'text-rose-700 dark:text-rose-400' : 'text-foreground',
             )}
           >
             <Lock className="size-3.5 shrink-0" aria-hidden="true" />
-            {data.isBracketLocked
-              ? `Bracket locked (${formatLockInstant(data.bracketLockAt)})`
-              : `Bracket Lock: ${formatLockInstant(data.bracketLockAt)}`}
+            {lockState.isLocked
+              ? `Bracket locked (${lockState.formatted})`
+              : lockState.countdown
+                ? `Locks in ${lockState.countdown} · ${lockState.formatted}`
+                : `Bracket Lock: ${lockState.formatted}`}
           </span>
         </div>
+
+        {!lockState.isLocked && data.leagueRepickAlarms.length > 0 && (
+          <div
+            role="status"
+            aria-label="League re-pick alarms"
+            className="mt-3 flex flex-wrap items-center gap-2 border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-900 dark:text-amber-200"
+          >
+            <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="font-mono text-[10px] font-bold tracking-wider uppercase">
+              League re-picks
+            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {data.leagueRepickAlarms.map((alarm) => (
+                <button
+                  key={alarm.playerId}
+                  type="button"
+                  onClick={() => onSelectPlayer(alarm.playerId)}
+                  className={cn(
+                    'border border-amber-600/40 bg-background/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 transition-colors hover:bg-amber-500/20 dark:text-amber-200',
+                    alarm.playerId === data.targetPlayer.id && 'border-amber-600 bg-amber-500/20',
+                  )}
+                >
+                  {alarm.displayName} owes {alarm.repickCount}{' '}
+                  {alarm.repickCount === 1 ? 'pick' : 'picks'}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
 
       <section aria-label="Four-round Projected Bracket" className="mt-6 overflow-x-auto pb-4">
-        <div className="grid min-w-[920px] grid-cols-4 gap-x-4 gap-y-4">
+        <div className="grid min-w-230 grid-cols-4 gap-x-4 gap-y-4">
           {/* Round column headers */}
           <h2 className="text-muted-foreground font-mono text-xs font-bold tracking-[0.16em] uppercase">
             Wild Card
@@ -534,7 +733,8 @@ function BracketView({
                     <BracketSlotCard
                       key={slot.gameId}
                       slot={slot}
-                      canEdit={data.canEdit}
+                      canEdit={data.canEdit && !lockState.isLocked}
+                      isBracketLocked={lockState.isLocked}
                       isSaving={savingGameId === slot.gameId}
                       playoffTeamsById={data.playoffTeamsById}
                       onPick={handlePick}
@@ -546,7 +746,8 @@ function BracketView({
                     <BracketSlotCard
                       key={slot.gameId}
                       slot={slot}
-                      canEdit={data.canEdit}
+                      canEdit={data.canEdit && !lockState.isLocked}
+                      isBracketLocked={lockState.isLocked}
                       isSaving={savingGameId === slot.gameId}
                       playoffTeamsById={data.playoffTeamsById}
                       onPick={handlePick}
@@ -557,7 +758,8 @@ function BracketView({
                   {afcConf && (
                     <BracketSlotCard
                       slot={afcConf}
-                      canEdit={data.canEdit}
+                      canEdit={data.canEdit && !lockState.isLocked}
+                      isBracketLocked={lockState.isLocked}
                       isSaving={savingGameId === afcConf.gameId}
                       playoffTeamsById={data.playoffTeamsById}
                       onPick={handlePick}
@@ -578,7 +780,8 @@ function BracketView({
                     <BracketSlotCard
                       key={slot.gameId}
                       slot={slot}
-                      canEdit={data.canEdit}
+                      canEdit={data.canEdit && !lockState.isLocked}
+                      isBracketLocked={lockState.isLocked}
                       isSaving={savingGameId === slot.gameId}
                       playoffTeamsById={data.playoffTeamsById}
                       onPick={handlePick}
@@ -590,7 +793,8 @@ function BracketView({
                     <BracketSlotCard
                       key={slot.gameId}
                       slot={slot}
-                      canEdit={data.canEdit}
+                      canEdit={data.canEdit && !lockState.isLocked}
+                      isBracketLocked={lockState.isLocked}
                       isSaving={savingGameId === slot.gameId}
                       playoffTeamsById={data.playoffTeamsById}
                       onPick={handlePick}
@@ -601,7 +805,8 @@ function BracketView({
                   {nfcConf && (
                     <BracketSlotCard
                       slot={nfcConf}
-                      canEdit={data.canEdit}
+                      canEdit={data.canEdit && !lockState.isLocked}
+                      isBracketLocked={lockState.isLocked}
                       isSaving={savingGameId === nfcConf.gameId}
                       playoffTeamsById={data.playoffTeamsById}
                       onPick={handlePick}
@@ -617,7 +822,8 @@ function BracketView({
             {superBowl && (
               <BracketSlotCard
                 slot={superBowl}
-                canEdit={data.canEdit}
+                canEdit={data.canEdit && !lockState.isLocked}
+                isBracketLocked={lockState.isLocked}
                 isSaving={savingGameId === superBowl.gameId}
                 playoffTeamsById={data.playoffTeamsById}
                 onPick={handlePick}

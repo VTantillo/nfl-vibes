@@ -32,17 +32,55 @@ export type BracketCurrentPick = {
   createdAt: number
 }
 
+export type BracketGameResult = {
+  status: 'final' | 'tie'
+  winningTeamId: string | null
+  homeScore: number
+  awayScore: number
+}
+
+export type BracketSideSource = 'actual' | 'projected'
+
+export type BracketPickOutcomeKind = 'win' | 'loss' | 'absent' | 'pending' | 'unpicked'
+
+export type BracketSlotGrade = 1 | 0 | null
+
+export type BracketRecordTotals = {
+  wins: number
+  losses: number
+  absent: number
+  pending: number
+  points: number
+  attempted: number
+  accuracy: number | null
+}
+
+export type BracketTeamCatalogEntry = {
+  teamId: string
+  shortName: string
+  fullName: string
+  conference: ConferenceId
+}
+
 export type PostseasonGameRowInput = {
   gameId: string
   kickoffAt: number | null
+  actualAwayTeamId?: string | null
+  actualHomeTeamId?: string | null
+  result?: BracketGameResult | null
 }
 
 export type BracketSlot = BracketSlotDefinition & {
   kickoffAt: number | null
   awayTeam: BracketTeamSlot | null
+  awayTeamSource: BracketSideSource | null
   homeTeam: BracketTeamSlot | null
+  homeTeamSource: BracketSideSource | null
   currentPick: BracketCurrentPick | null
   eligibleTeamIds: Array<string>
+  result: BracketGameResult | null
+  outcomeKind: BracketPickOutcomeKind
+  grade: BracketSlotGrade
 }
 
 export type DerivedProjectedBracket = {
@@ -290,9 +328,89 @@ function buildConferenceLookup(
   return { bySeed, byTeamId, ordered }
 }
 
+export function deriveBracketSlotOutcome(input: {
+  currentPick: BracketCurrentPick | null
+  result: BracketGameResult | null
+  isBracketLocked: boolean
+}): { outcomeKind: BracketPickOutcomeKind; grade: BracketSlotGrade } {
+  const { currentPick, result, isBracketLocked } = input
+
+  if (result !== null) {
+    if (currentPick === null) {
+      return {
+        outcomeKind: isBracketLocked ? 'absent' : 'unpicked',
+        grade: null,
+      }
+    }
+    if (result.status === 'tie' || result.winningTeamId === null) {
+      return { outcomeKind: 'loss', grade: 0 }
+    }
+    const isWin = currentPick.teamId === result.winningTeamId
+    return {
+      outcomeKind: isWin ? 'win' : 'loss',
+      grade: isWin ? 1 : 0,
+    }
+  }
+
+  if (currentPick !== null) {
+    return { outcomeKind: 'pending', grade: null }
+  }
+
+  return {
+    outcomeKind: isBracketLocked ? 'absent' : 'unpicked',
+    grade: null,
+  }
+}
+
+export function summarizeBracketRecord(
+  outcomes: ReadonlyArray<{ outcomeKind: BracketPickOutcomeKind }>,
+): BracketRecordTotals {
+  let wins = 0
+  let losses = 0
+  let absent = 0
+  let pending = 0
+
+  for (const item of outcomes) {
+    switch (item.outcomeKind) {
+      case 'win':
+        wins++
+        break
+      case 'loss':
+        losses++
+        break
+      case 'absent':
+        absent++
+        break
+      case 'pending':
+        pending++
+        break
+      case 'unpicked':
+        break
+    }
+  }
+
+  const attempted = wins + losses
+  return {
+    wins,
+    losses,
+    absent,
+    pending,
+    points: wins,
+    attempted,
+    accuracy: attempted === 0 ? null : wins / attempted,
+  }
+}
+
+type SourcedTeam = {
+  team: BracketTeamSlot
+  source: BracketSideSource
+}
+
 type ResolvedSlotMatchup = {
   home: BracketTeamSlot | null
+  homeSource: BracketSideSource | null
   away: BracketTeamSlot | null
+  awaySource: BracketSideSource | null
   eligible: Array<string>
 }
 
@@ -303,6 +421,67 @@ type ConferenceBracketResolution = {
   div1: ResolvedSlotMatchup
   div2: ResolvedSlotMatchup
   conf: ResolvedSlotMatchup
+  actualConfWinner: BracketTeamSlot | null
+  resolveTeam: (teamId: string) => BracketTeamSlot | null
+}
+
+function dedupeMatchupSides(
+  home: SourcedTeam | null,
+  away: SourcedTeam | null,
+): { home: SourcedTeam | null; away: SourcedTeam | null } {
+  if (home && away && home.team.teamId === away.team.teamId) {
+    if (home.source === 'actual' && away.source === 'projected') {
+      return { home, away: null }
+    }
+    if (away.source === 'actual' && home.source === 'projected') {
+      return { home: null, away }
+    }
+  }
+  return { home, away }
+}
+
+function toResolvedMatchup(
+  home: SourcedTeam | null,
+  away: SourcedTeam | null,
+  eligible: Array<string>,
+): ResolvedSlotMatchup {
+  const deduped = dedupeMatchupSides(home, away)
+  return {
+    home: deduped.home?.team ?? null,
+    homeSource: deduped.home?.source ?? null,
+    away: deduped.away?.team ?? null,
+    awaySource: deduped.away?.source ?? null,
+    eligible,
+  }
+}
+
+function reseedWildCardWinners(
+  c27: ReadonlyArray<BracketTeamSlot>,
+  c36: ReadonlyArray<BracketTeamSlot>,
+  c45: ReadonlyArray<BracketTeamSlot>,
+): {
+  div1AwayCandidates: Array<BracketTeamSlot>
+  div2HomeCandidates: Array<BracketTeamSlot>
+  div2AwayCandidates: Array<BracketTeamSlot>
+} {
+  const div1AwayCandidates: Array<BracketTeamSlot> = []
+  const div2HomeCandidates: Array<BracketTeamSlot> = []
+  const div2AwayCandidates: Array<BracketTeamSlot> = []
+
+  for (const w27 of c27) {
+    for (const w36 of c36) {
+      for (const w45 of c45) {
+        const sorted = [w27, w36, w45].toSorted(compareHostingPriority)
+        // Highest hosting priority (best seed / division champ) and middle seed play in DIV:2;
+        // lowest hosting priority (worst seed) visits #1 in DIV:1.
+        div2HomeCandidates.push(sorted[0]!)
+        div2AwayCandidates.push(sorted[1]!)
+        div1AwayCandidates.push(sorted[2]!)
+      }
+    }
+  }
+
+  return { div1AwayCandidates, div2HomeCandidates, div2AwayCandidates }
 }
 
 function resolveSingleSideHosting(
@@ -324,194 +503,450 @@ function resolveSingleSideHosting(
 function resolveConferenceBracket(
   season: number,
   conference: ConferenceId,
-  lookup: ConferenceSeedLookup,
+  projectedLookup: ConferenceSeedLookup,
+  actualStandingsLookup: ConferenceSeedLookup,
+  catalogByTeamId: ReadonlyMap<string, BracketTeamCatalogEntry>,
+  gameRowById: ReadonlyMap<string, PostseasonGameRowInput>,
   currentBracketPicks: ReadonlyMap<string, BracketCurrentPick>,
 ): ConferenceBracketResolution {
-  const s1 = lookup.bySeed.get(1) ?? null
-  const s2 = lookup.bySeed.get(2) ?? null
-  const s3 = lookup.bySeed.get(3) ?? null
-  const s4 = lookup.bySeed.get(4) ?? null
-  const s5 = lookup.bySeed.get(5) ?? null
-  const s6 = lookup.bySeed.get(6) ?? null
-  const s7 = lookup.bySeed.get(7) ?? null
-
   const wc27Id = `${season}:POST:${conference}:WC:2-7`
   const wc36Id = `${season}:POST:${conference}:WC:3-6`
   const wc45Id = `${season}:POST:${conference}:WC:4-5`
   const div1Id = `${season}:POST:${conference}:DIV:1`
   const div2Id = `${season}:POST:${conference}:DIV:2`
+  const confId = `${season}:POST:${conference}:CONF`
 
-  const wcEligible = (home: BracketTeamSlot | null, away: BracketTeamSlot | null) =>
-    uniqueTeamIds([away, home].filter((t): t is BracketTeamSlot => t !== null))
+  const wc27Row = gameRowById.get(wc27Id)
+  const wc36Row = gameRowById.get(wc36Id)
+  const wc45Row = gameRowById.get(wc45Id)
+  const div1Row = gameRowById.get(div1Id)
+  const div2Row = gameRowById.get(div2Id)
+  const confRow = gameRowById.get(confId)
 
+  // Authoritative actual seeds inferred from populated structural postseason rows.
+  const actualSeedFromSlot = new Map<string, { seed: number; isDivisionWinner: boolean }>()
+  const registerActualSeed = (
+    teamId: string | null | undefined,
+    seed: number,
+    isDivisionWinner: boolean,
+  ) => {
+    if (!teamId || actualSeedFromSlot.has(teamId)) return
+    actualSeedFromSlot.set(teamId, { seed, isDivisionWinner })
+  }
+
+  registerActualSeed(div1Row?.actualHomeTeamId, 1, true)
+  registerActualSeed(wc27Row?.actualHomeTeamId, 2, true)
+  registerActualSeed(wc36Row?.actualHomeTeamId, 3, true)
+  registerActualSeed(wc45Row?.actualHomeTeamId, 4, true)
+  registerActualSeed(wc45Row?.actualAwayTeamId, 5, false)
+  registerActualSeed(wc36Row?.actualAwayTeamId, 6, false)
+  registerActualSeed(wc27Row?.actualAwayTeamId, 7, false)
+
+  const resolveActualTeam = (
+    teamId: string | null | undefined,
+    fallbackSeed?: number,
+    fallbackIsDivisionWinner?: boolean,
+  ): BracketTeamSlot | null => {
+    if (!teamId) return null
+    const slotSeed = actualSeedFromSlot.get(teamId)
+    const actualMeta = actualStandingsLookup.byTeamId.get(teamId)
+    const projMeta = projectedLookup.byTeamId.get(teamId)
+    const catalogMeta = catalogByTeamId.get(teamId)
+
+    const seed = slotSeed?.seed ?? actualMeta?.seed ?? fallbackSeed ?? projMeta?.seed ?? 7
+    const isDivisionWinner =
+      slotSeed?.isDivisionWinner ??
+      actualMeta?.isDivisionWinner ??
+      fallbackIsDivisionWinner ??
+      projMeta?.isDivisionWinner ??
+      seed <= 4
+
+    return {
+      teamId,
+      shortName: actualMeta?.shortName ?? projMeta?.shortName ?? catalogMeta?.shortName ?? teamId,
+      fullName: actualMeta?.fullName ?? projMeta?.fullName ?? catalogMeta?.fullName ?? teamId,
+      conference:
+        actualMeta?.conference ?? projMeta?.conference ?? catalogMeta?.conference ?? conference,
+      seed,
+      isDivisionWinner,
+    }
+  }
+
+  const resolveSide = (
+    actualTeamId: string | null | undefined,
+    projectedTeam: BracketTeamSlot | null,
+    fallbackSeed: number,
+    fallbackIsDivisionWinner: boolean,
+  ): SourcedTeam | null => {
+    const actualTeam = resolveActualTeam(actualTeamId, fallbackSeed, fallbackIsDivisionWinner)
+    if (actualTeam) return { team: actualTeam, source: 'actual' }
+    if (projectedTeam) return { team: projectedTeam, source: 'projected' }
+    return null
+  }
+
+  const s1 = projectedLookup.bySeed.get(1) ?? null
+  const s2 = projectedLookup.bySeed.get(2) ?? null
+  const s3 = projectedLookup.bySeed.get(3) ?? null
+  const s4 = projectedLookup.bySeed.get(4) ?? null
+  const s5 = projectedLookup.bySeed.get(5) ?? null
+  const s6 = projectedLookup.bySeed.get(6) ?? null
+  const s7 = projectedLookup.bySeed.get(7) ?? null
+
+  const wc27Pair = dedupeMatchupSides(
+    resolveSide(wc27Row?.actualHomeTeamId, s2, 2, true),
+    resolveSide(wc27Row?.actualAwayTeamId, s7, 7, false),
+  )
+  const wc36Pair = dedupeMatchupSides(
+    resolveSide(wc36Row?.actualHomeTeamId, s3, 3, true),
+    resolveSide(wc36Row?.actualAwayTeamId, s6, 6, false),
+  )
+  const wc45Pair = dedupeMatchupSides(
+    resolveSide(wc45Row?.actualHomeTeamId, s4, 4, true),
+    resolveSide(wc45Row?.actualAwayTeamId, s5, 5, false),
+  )
+  const wc27Home = wc27Pair.home
+  const wc27Away = wc27Pair.away
+  const wc36Home = wc36Pair.home
+  const wc36Away = wc36Pair.away
+  const wc45Home = wc45Pair.home
+  const wc45Away = wc45Pair.away
+
+  const wcEligible = (home: SourcedTeam | null, away: SourcedTeam | null) =>
+    uniqueTeamIds(
+      [away?.team ?? null, home?.team ?? null].filter((t): t is BracketTeamSlot => t !== null),
+    )
+
+  // Actual Wild Card candidates (only when actual winner or both actual participants are known)
+  const actualWcCandidates = (
+    row: PostseasonGameRowInput | undefined,
+    home: SourcedTeam | null,
+    away: SourcedTeam | null,
+  ): Array<BracketTeamSlot> | null => {
+    const winnerId = row?.result?.winningTeamId
+    if (winnerId) {
+      const winner = resolveActualTeam(winnerId)
+      if (winner) return [winner]
+    }
+    if (home?.source === 'actual' && away?.source === 'actual') {
+      return [home.team, away.team]
+    }
+    return null
+  }
+
+  const actualC27 = actualWcCandidates(wc27Row, wc27Home, wc27Away)
+  const actualC36 = actualWcCandidates(wc36Row, wc36Home, wc36Away)
+  const actualC45 = actualWcCandidates(wc45Row, wc45Home, wc45Away)
+
+  let actualDiv1AwayDerived: BracketTeamSlot | null = null
+  let actualDiv2HomeDerived: BracketTeamSlot | null = null
+  let actualDiv2AwayDerived: BracketTeamSlot | null = null
+
+  if (actualC27 && actualC36 && actualC45) {
+    const actualReseeded = reseedWildCardWinners(actualC27, actualC36, actualC45)
+    actualDiv1AwayDerived = intersectUniqueTeam(actualReseeded.div1AwayCandidates)
+    actualDiv2HomeDerived = intersectUniqueTeam(actualReseeded.div2HomeCandidates)
+    actualDiv2AwayDerived = intersectUniqueTeam(actualReseeded.div2AwayCandidates)
+  }
+
+  // Projected Wild Card candidates (actual result takes precedence, then Player Pick, then resolved sides)
   const wcCandidates = (
     gameId: string,
-    home: BracketTeamSlot | null,
-    away: BracketTeamSlot | null,
+    row: PostseasonGameRowInput | undefined,
+    home: SourcedTeam | null,
+    away: SourcedTeam | null,
   ): Array<BracketTeamSlot> => {
+    const winnerId = row?.result?.winningTeamId
+    if (winnerId) {
+      const winner = resolveActualTeam(winnerId)
+      if (winner) return [winner]
+    }
     const pick = currentBracketPicks.get(gameId)
     if (pick) {
-      const pickedTeam = lookup.byTeamId.get(pick.teamId)
-      if (
-        pickedTeam &&
-        (pickedTeam.teamId === home?.teamId || pickedTeam.teamId === away?.teamId)
-      ) {
-        return [pickedTeam]
-      }
+      if (home && pick.teamId === home.team.teamId) return [home.team]
+      if (away && pick.teamId === away.team.teamId) return [away.team]
     }
-    return [home, away].filter((t): t is BracketTeamSlot => t !== null)
+    return [home?.team ?? null, away?.team ?? null].filter((t): t is BracketTeamSlot => t !== null)
   }
 
-  const c27 = wcCandidates(wc27Id, s2, s7)
-  const c36 = wcCandidates(wc36Id, s3, s6)
-  const c45 = wcCandidates(wc45Id, s4, s5)
+  const c27 = wcCandidates(wc27Id, wc27Row, wc27Home, wc27Away)
+  const c36 = wcCandidates(wc36Id, wc36Row, wc36Home, wc36Away)
+  const c45 = wcCandidates(wc45Id, wc45Row, wc45Home, wc45Away)
 
-  const div1AwayCandidates: Array<BracketTeamSlot> = []
-  const div2HomeCandidates: Array<BracketTeamSlot> = []
-  const div2AwayCandidates: Array<BracketTeamSlot> = []
+  const { div1AwayCandidates, div2HomeCandidates, div2AwayCandidates } = reseedWildCardWinners(
+    c27,
+    c36,
+    c45,
+  )
 
-  for (const w27 of c27) {
-    for (const w36 of c36) {
-      for (const w45 of c45) {
-        const sorted = [w27, w36, w45].toSorted(compareHostingPriority)
-        // Highest hosting priority (best seed) and middle seed play in DIV:2;
-        // lowest hosting priority (worst seed) visits #1 in DIV:1.
-        div2HomeCandidates.push(sorted[0]!)
-        div2AwayCandidates.push(sorted[1]!)
-        div1AwayCandidates.push(sorted[2]!)
-      }
-    }
+  const pickActualOrProjected = (
+    explicitActualId: string | null | undefined,
+    derivedActual: BracketTeamSlot | null,
+    projected: BracketTeamSlot | null,
+    fallbackSeed?: number,
+    fallbackIsDiv?: boolean,
+  ): SourcedTeam | null => {
+    const explicit = resolveActualTeam(explicitActualId, fallbackSeed, fallbackIsDiv)
+    if (explicit) return { team: explicit, source: 'actual' }
+    if (derivedActual) return { team: derivedActual, source: 'actual' }
+    if (projected) return { team: projected, source: 'projected' }
+    return null
   }
 
-  const div1Home = s1
-  const div1Away = intersectUniqueTeam(div1AwayCandidates)
-  const div2Home = intersectUniqueTeam(div2HomeCandidates)
-  const div2Away = intersectUniqueTeam(div2AwayCandidates)
+  const div1Pair = dedupeMatchupSides(
+    pickActualOrProjected(div1Row?.actualHomeTeamId, null, s1, 1, true),
+    pickActualOrProjected(
+      div1Row?.actualAwayTeamId,
+      actualDiv1AwayDerived,
+      intersectUniqueTeam(div1AwayCandidates),
+    ),
+  )
+  const div2Pair = dedupeMatchupSides(
+    pickActualOrProjected(
+      div2Row?.actualHomeTeamId,
+      actualDiv2HomeDerived,
+      intersectUniqueTeam(div2HomeCandidates),
+    ),
+    pickActualOrProjected(
+      div2Row?.actualAwayTeamId,
+      actualDiv2AwayDerived,
+      intersectUniqueTeam(div2AwayCandidates),
+    ),
+  )
+  const div1Home = div1Pair.home
+  const div1Away = div1Pair.away
+  const div2Home = div2Pair.home
+  const div2Away = div2Pair.away
 
   const div1Eligible =
     div1Home && div1Away
-      ? [div1Away.teamId, div1Home.teamId]
+      ? [div1Away.team.teamId, div1Home.team.teamId]
       : uniqueTeamIds([
-          ...(div1Home ? [div1Home] : []),
-          ...(div1Away ? [div1Away] : div1AwayCandidates),
+          ...(div1Home ? [div1Home.team] : []),
+          ...(div1Away ? [div1Away.team] : div1AwayCandidates),
         ])
 
   const div2Eligible =
     div2Home && div2Away
-      ? [div2Away.teamId, div2Home.teamId]
+      ? [div2Away.team.teamId, div2Home.team.teamId]
       : uniqueTeamIds([
-          ...(div2Home ? [div2Home] : div2HomeCandidates),
-          ...(div2Away ? [div2Away] : div2AwayCandidates),
+          ...(div2Home ? [div2Home.team] : div2HomeCandidates),
+          ...(div2Away ? [div2Away.team] : div2AwayCandidates),
         ])
 
-  // Conference championship: only advance valid (eligible) Divisional winners
+  const resolveTeam = (teamId: string): BracketTeamSlot | null =>
+    resolveActualTeam(teamId) ?? projectedLookup.byTeamId.get(teamId) ?? null
+
+  // Conference championship: actual Divisional winners take precedence; otherwise valid Divisional Picks
+  const actualDiv1Winner = div1Row?.result?.winningTeamId
+    ? resolveActualTeam(div1Row.result.winningTeamId)
+    : null
+  const actualDiv2Winner = div2Row?.result?.winningTeamId
+    ? resolveActualTeam(div2Row.result.winningTeamId)
+    : null
+
   const div1Pick = currentBracketPicks.get(div1Id)
   const div2Pick = currentBracketPicks.get(div2Id)
-  const div1Winner =
-    div1Pick && div1Eligible.includes(div1Pick.teamId)
-      ? (lookup.byTeamId.get(div1Pick.teamId) ?? null)
+
+  const div1Winner: SourcedTeam | null = actualDiv1Winner
+    ? { team: actualDiv1Winner, source: 'actual' }
+    : div1Pick && div1Eligible.includes(div1Pick.teamId)
+      ? (() => {
+          const team = resolveTeam(div1Pick.teamId)
+          return team ? { team, source: 'projected' } : null
+        })()
       : null
-  const div2Winner =
-    div2Pick && div2Eligible.includes(div2Pick.teamId)
-      ? (lookup.byTeamId.get(div2Pick.teamId) ?? null)
+
+  const div2Winner: SourcedTeam | null = actualDiv2Winner
+    ? { team: actualDiv2Winner, source: 'actual' }
+    : div2Pick && div2Eligible.includes(div2Pick.teamId)
+      ? (() => {
+          const team = resolveTeam(div2Pick.teamId)
+          return team ? { team, source: 'projected' } : null
+        })()
       : null
 
   const possibleDiv1Teams = div1Winner
-    ? [div1Winner]
-    : uniqueTeamIds([...(div1Home ? [div1Home] : []), ...div1AwayCandidates])
-        .map((id) => lookup.byTeamId.get(id))
-        .filter((t): t is BracketTeamSlot => t !== undefined)
+    ? [div1Winner.team]
+    : uniqueTeamIds([
+        ...(div1Home ? [div1Home.team] : []),
+        ...(div1Away ? [div1Away.team] : div1AwayCandidates),
+      ])
+        .map((id) => resolveTeam(id))
+        .filter((t): t is BracketTeamSlot => t !== null)
 
   const possibleDiv2Teams = div2Winner
-    ? [div2Winner]
-    : uniqueTeamIds([...div2HomeCandidates, ...div2AwayCandidates])
-        .map((id) => lookup.byTeamId.get(id))
-        .filter((t): t is BracketTeamSlot => t !== undefined)
+    ? [div2Winner.team]
+    : uniqueTeamIds([
+        ...(div2Home ? [div2Home.team] : div2HomeCandidates),
+        ...(div2Away ? [div2Away.team] : div2AwayCandidates),
+      ])
+        .map((id) => resolveTeam(id))
+        .filter((t): t is BracketTeamSlot => t !== null)
 
-  let confHome: BracketTeamSlot | null = null
-  let confAway: BracketTeamSlot | null = null
+  let derivedConfHome: SourcedTeam | null = null
+  let derivedConfAway: SourcedTeam | null = null
 
   if (div1Winner && div2Winner) {
-    if (compareHostingPriority(div1Winner, div2Winner) <= 0) {
-      confHome = div1Winner
-      confAway = div2Winner
+    if (compareHostingPriority(div1Winner.team, div2Winner.team) <= 0) {
+      derivedConfHome = div1Winner
+      derivedConfAway = div2Winner
     } else {
-      confHome = div2Winner
-      confAway = div1Winner
+      derivedConfHome = div2Winner
+      derivedConfAway = div1Winner
     }
   } else if (div1Winner) {
-    ;({ home: confHome, away: confAway } = resolveSingleSideHosting(
-      div1Winner,
-      possibleDiv2Teams,
-      'home',
-    ))
+    const placed = resolveSingleSideHosting(div1Winner.team, possibleDiv2Teams, 'home')
+    derivedConfHome = placed.home ? { team: placed.home, source: div1Winner.source } : null
+    derivedConfAway = placed.away ? { team: placed.away, source: div1Winner.source } : null
   } else if (div2Winner) {
-    ;({ home: confHome, away: confAway } = resolveSingleSideHosting(
-      div2Winner,
-      possibleDiv1Teams,
-      'away',
-    ))
+    const placed = resolveSingleSideHosting(div2Winner.team, possibleDiv1Teams, 'away')
+    derivedConfHome = placed.home ? { team: placed.home, source: div2Winner.source } : null
+    derivedConfAway = placed.away ? { team: placed.away, source: div2Winner.source } : null
   }
+
+  const explicitConfHome = resolveActualTeam(confRow?.actualHomeTeamId)
+  const explicitConfAway = resolveActualTeam(confRow?.actualAwayTeamId)
+
+  const confPair = dedupeMatchupSides(
+    explicitConfHome ? { team: explicitConfHome, source: 'actual' } : derivedConfHome,
+    explicitConfAway ? { team: explicitConfAway, source: 'actual' } : derivedConfAway,
+  )
+  const confHome = confPair.home
+  const confAway = confPair.away
 
   const confEligible =
     confHome && confAway
-      ? [confAway.teamId, confHome.teamId]
-      : uniqueTeamIds([...possibleDiv1Teams, ...possibleDiv2Teams].toSorted(compareHostingPriority))
+      ? [confAway.team.teamId, confHome.team.teamId]
+      : uniqueTeamIds(
+          [
+            ...(confHome ? [confHome.team] : []),
+            ...(confAway ? [confAway.team] : []),
+            ...possibleDiv1Teams,
+            ...possibleDiv2Teams,
+          ].toSorted(compareHostingPriority),
+        )
+
+  const actualConfWinner = confRow?.result?.winningTeamId
+    ? resolveActualTeam(confRow.result.winningTeamId)
+    : null
 
   return {
-    wc27: { home: s2, away: s7, eligible: wcEligible(s2, s7) },
-    wc36: { home: s3, away: s6, eligible: wcEligible(s3, s6) },
-    wc45: { home: s4, away: s5, eligible: wcEligible(s4, s5) },
-    div1: { home: div1Home, away: div1Away, eligible: div1Eligible },
-    div2: { home: div2Home, away: div2Away, eligible: div2Eligible },
-    conf: { home: confHome, away: confAway, eligible: confEligible },
+    wc27: toResolvedMatchup(wc27Home, wc27Away, wcEligible(wc27Home, wc27Away)),
+    wc36: toResolvedMatchup(wc36Home, wc36Away, wcEligible(wc36Home, wc36Away)),
+    wc45: toResolvedMatchup(wc45Home, wc45Away, wcEligible(wc45Home, wc45Away)),
+    div1: toResolvedMatchup(div1Home, div1Away, div1Eligible),
+    div2: toResolvedMatchup(div2Home, div2Away, div2Eligible),
+    conf: toResolvedMatchup(confHome, confAway, confEligible),
+    actualConfWinner,
+    resolveTeam,
   }
 }
 
 export type DeriveProjectedBracketInput = {
   season: number
   conferences: ReadonlyArray<ProjectedConferenceStandings>
+  actualConferences?: ReadonlyArray<ProjectedConferenceStandings>
+  allTeams?: ReadonlyArray<BracketTeamCatalogEntry>
   postseasonGames: ReadonlyArray<PostseasonGameRowInput>
   currentBracketPicks: ReadonlyMap<string, BracketCurrentPick>
+  isBracketLocked?: boolean
 }
 
 export function deriveProjectedBracket(
   input: DeriveProjectedBracketInput,
 ): DerivedProjectedBracket {
-  const { season, conferences, postseasonGames, currentBracketPicks } = input
+  const {
+    season,
+    conferences,
+    actualConferences = [],
+    allTeams = [],
+    postseasonGames,
+    currentBracketPicks,
+    isBracketLocked = false,
+  } = input
   const gameRowById = new Map(postseasonGames.map((g) => [g.gameId, g]))
+  const catalogByTeamId = new Map(allTeams.map((t) => [t.teamId, t]))
 
   const afcLookup = buildConferenceLookup(conferences, 'AFC')
   const nfcLookup = buildConferenceLookup(conferences, 'NFC')
+  const afcActualLookup = buildConferenceLookup(actualConferences, 'AFC')
+  const nfcActualLookup = buildConferenceLookup(actualConferences, 'NFC')
 
-  const afc = resolveConferenceBracket(season, 'AFC', afcLookup, currentBracketPicks)
-  const nfc = resolveConferenceBracket(season, 'NFC', nfcLookup, currentBracketPicks)
+  const afc = resolveConferenceBracket(
+    season,
+    'AFC',
+    afcLookup,
+    afcActualLookup,
+    catalogByTeamId,
+    gameRowById,
+    currentBracketPicks,
+  )
+  const nfc = resolveConferenceBracket(
+    season,
+    'NFC',
+    nfcLookup,
+    nfcActualLookup,
+    catalogByTeamId,
+    gameRowById,
+    currentBracketPicks,
+  )
+
+  const sbId = `${season}:POST:SB`
+  const sbRow = gameRowById.get(sbId)
 
   const afcConfPick = currentBracketPicks.get(`${season}:POST:AFC:CONF`)
   const nfcConfPick = currentBracketPicks.get(`${season}:POST:NFC:CONF`)
-  const sbAway =
-    afcConfPick && afc.conf.eligible.includes(afcConfPick.teamId)
-      ? (afcLookup.byTeamId.get(afcConfPick.teamId) ?? null)
-      : null
-  const sbHome =
-    nfcConfPick && nfc.conf.eligible.includes(nfcConfPick.teamId)
-      ? (nfcLookup.byTeamId.get(nfcConfPick.teamId) ?? null)
-      : null
+
+  const resolveSbSide = (
+    explicitActualId: string | null | undefined,
+    actualConfWinner: BracketTeamSlot | null,
+    confPick: BracketCurrentPick | undefined,
+    confEligible: ReadonlyArray<string>,
+    resolveConfTeam: (teamId: string) => BracketTeamSlot | null,
+  ): SourcedTeam | null => {
+    if (explicitActualId) {
+      const team = resolveConfTeam(explicitActualId)
+      if (team) return { team, source: 'actual' }
+    }
+    if (actualConfWinner) {
+      return { team: actualConfWinner, source: 'actual' }
+    }
+    if (confPick && confEligible.includes(confPick.teamId)) {
+      const team = resolveConfTeam(confPick.teamId)
+      if (team) return { team, source: 'projected' }
+    }
+    return null
+  }
+
+  const sbAway = resolveSbSide(
+    sbRow?.actualAwayTeamId,
+    afc.actualConfWinner,
+    afcConfPick,
+    afc.conf.eligible,
+    afc.resolveTeam,
+  )
+  const sbHome = resolveSbSide(
+    sbRow?.actualHomeTeamId,
+    nfc.actualConfWinner,
+    nfcConfPick,
+    nfc.conf.eligible,
+    nfc.resolveTeam,
+  )
 
   const afcSbCandidates = sbAway
-    ? [sbAway]
+    ? [sbAway.team]
     : afc.conf.eligible
-        .map((id) => afcLookup.byTeamId.get(id))
-        .filter((t): t is BracketTeamSlot => t !== undefined)
+        .map((id) => afc.resolveTeam(id))
+        .filter((t): t is BracketTeamSlot => t !== null)
   const nfcSbCandidates = sbHome
-    ? [sbHome]
+    ? [sbHome.team]
     : nfc.conf.eligible
-        .map((id) => nfcLookup.byTeamId.get(id))
-        .filter((t): t is BracketTeamSlot => t !== undefined)
+        .map((id) => nfc.resolveTeam(id))
+        .filter((t): t is BracketTeamSlot => t !== null)
 
   const sbEligible =
     sbAway && sbHome
-      ? [sbAway.teamId, sbHome.teamId]
+      ? [sbAway.team.teamId, sbHome.team.teamId]
       : uniqueTeamIds([...afcSbCandidates, ...nfcSbCandidates])
 
   const resolvedByKey: Record<string, ResolvedSlotMatchup> = {
@@ -527,19 +962,38 @@ export function deriveProjectedBracket(
     [`${season}:POST:NFC:DIV:2`]: nfc.div2,
     [`${season}:POST:AFC:CONF`]: afc.conf,
     [`${season}:POST:NFC:CONF`]: nfc.conf,
-    [`${season}:POST:SB`]: { home: sbHome, away: sbAway, eligible: sbEligible },
+    [sbId]: {
+      home: sbHome?.team ?? null,
+      homeSource: sbHome?.source ?? null,
+      away: sbAway?.team ?? null,
+      awaySource: sbAway?.source ?? null,
+      eligible: sbEligible,
+    },
   }
 
   const slots: Array<BracketSlot> = getPostseasonSlotDefinitions(season).map((def) => {
     const resolved = resolvedByKey[def.gameId]!
     const gameRow = gameRowById.get(def.gameId)
+    const currentPick = currentBracketPicks.get(def.gameId) ?? null
+    const result = gameRow?.result ?? null
+    const { outcomeKind, grade } = deriveBracketSlotOutcome({
+      currentPick,
+      result,
+      isBracketLocked,
+    })
+
     return {
       ...def,
       kickoffAt: gameRow?.kickoffAt ?? null,
       awayTeam: resolved.away,
+      awayTeamSource: resolved.awaySource,
       homeTeam: resolved.home,
-      currentPick: currentBracketPicks.get(def.gameId) ?? null,
+      homeTeamSource: resolved.homeSource,
+      currentPick,
       eligibleTeamIds: resolved.eligible,
+      result,
+      outcomeKind,
+      grade,
     }
   })
 
@@ -556,6 +1010,8 @@ export type ComputeBracketInvalidationCascadeInput = {
   season: number
   beforeConferences: ReadonlyArray<ProjectedConferenceStandings>
   afterConferences: ReadonlyArray<ProjectedConferenceStandings>
+  actualConferences?: ReadonlyArray<ProjectedConferenceStandings>
+  allTeams?: ReadonlyArray<BracketTeamCatalogEntry>
   postseasonGames: ReadonlyArray<PostseasonGameRowInput>
   beforeBracketPicks: ReadonlyMap<string, BracketCurrentPick>
   changedBracketPick?: {
@@ -577,6 +1033,8 @@ export function computeBracketInvalidationCascade(
     season,
     beforeConferences,
     afterConferences,
+    actualConferences,
+    allTeams,
     postseasonGames,
     beforeBracketPicks,
     changedBracketPick,
@@ -587,6 +1045,8 @@ export function computeBracketInvalidationCascade(
   const beforeBracket = deriveProjectedBracket({
     season,
     conferences: beforeConferences,
+    actualConferences,
+    allTeams,
     postseasonGames,
     currentBracketPicks: beforeBracketPicks,
   })
@@ -603,6 +1063,8 @@ export function computeBracketInvalidationCascade(
     const currentDerived = deriveProjectedBracket({
       season,
       conferences: afterConferences,
+      actualConferences,
+      allTeams,
       postseasonGames,
       currentBracketPicks: workingPicks,
     })
@@ -618,9 +1080,11 @@ export function computeBracketInvalidationCascade(
       if (!beforeSlot) continue
 
       const matchupChanged = matchupSignature(beforeSlot) !== matchupSignature(afterSlot)
-      const pickedTeamEliminated = !afterSlot.eligibleTeamIds.includes(existingPick.teamId)
+      const newlyEliminated =
+        beforeSlot.eligibleTeamIds.includes(existingPick.teamId) &&
+        !afterSlot.eligibleTeamIds.includes(existingPick.teamId)
 
-      if (matchupChanged || pickedTeamEliminated) {
+      if (matchupChanged || newlyEliminated) {
         invalidations.push({
           pickId: existingPick.pickId,
           gameId: afterSlot.gameId,

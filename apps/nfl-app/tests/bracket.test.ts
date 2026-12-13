@@ -580,4 +580,110 @@ describe('Bracket read and write handlers', () => {
       afcDiv1.homeTeam!.teamId,
     )
   })
+
+  test('exposes progressive actuals, League-wide re-pick alarms before Lock, and derived postseason Records after Lock', async () => {
+    const wcKickoff = Math.floor(Date.parse('2027-01-09T21:30:00Z') / 1000)
+
+    // Arrange: Wild Card kickoff + actual home on AFC DIV:1 (KC) and actual AFC WC:2-7 (BUF vs MIA)
+    await client.execute({
+      sql: `UPDATE ref_game SET kickoff_at = ?, home_team_id = 'BUF', away_team_id = 'MIA'
+            WHERE id = '2026:POST:AFC:WC:2-7'`,
+      args: [wcKickoff],
+    })
+    await client.execute({
+      sql: `UPDATE ref_game SET home_team_id = 'KC' WHERE id = '2026:POST:AFC:DIV:1'`,
+      args: [],
+    })
+
+    // Arrange: Jesse has 2 projected_matchup_changed invalidations awaiting re-pick; Vic has a Current Pick on AFC WC:2-7
+    await client.execute({
+      sql: `INSERT INTO pick (id, player_id, game_id, team_id, created_at, invalidated_at, invalidated_reason) VALUES
+        ('pk-vic-wc27', 'lg-1:u-vic', '2026:POST:AFC:WC:2-7', 'BUF', 1790000000, NULL, NULL),
+        ('pk-jesse-inv-1', 'lg-1:u-jesse', '2026:POST:AFC:WC:2-7', 'KC', 1790000000, 1790005000, 'projected_matchup_changed'),
+        ('pk-jesse-inv-2', 'lg-1:u-jesse', '2026:POST:AFC:DIV:1', 'BAL', 1790000000, 1790005000, 'projected_matchup_changed')`,
+      args: [],
+    })
+
+    // Before Bracket Lock: Vic viewing his own Bracket still sees Jesse's League-wide re-pick alarm!
+    const beforeLock = await loadProjectedBracket(client, {
+      authCookie: VIC_COOKIE,
+      now: new Date('2027-01-08T12:00:00Z'),
+    })
+    expect(beforeLock.status).toBe('ready')
+    if (beforeLock.status !== 'ready') return
+
+    expect(beforeLock.isBracketLocked).toBe(false)
+    expect(beforeLock.repickCount).toBe(0)
+    expect(beforeLock.leagueRepickAlarms).toEqual([
+      { playerId: 'lg-1:u-jesse', displayName: 'Jesse', repickCount: 2 },
+    ])
+    expect(beforeLock.postseasonRecord).toEqual({
+      wins: 0,
+      losses: 0,
+      absent: 0,
+      pending: 1,
+      points: 0,
+      attempted: 0,
+      accuracy: null,
+    })
+
+    const wc27 = beforeLock.slots.find((s) => s.gameId === '2026:POST:AFC:WC:2-7')!
+    expect(wc27.homeTeam?.teamId).toBe('BUF')
+    expect(wc27.homeTeamSource).toBe('actual')
+    expect(wc27.awayTeam?.teamId).toBe('MIA')
+    expect(wc27.awayTeamSource).toBe('actual')
+
+    const div1 = beforeLock.slots.find((s) => s.gameId === '2026:POST:AFC:DIV:1')!
+    expect(div1.homeTeam?.teamId).toBe('KC')
+    expect(div1.homeTeamSource).toBe('actual')
+    expect(div1.awayTeam).toBeNull()
+    expect(div1.awayTeamSource).toBeNull()
+
+    // After Bracket Lock + actual result on AFC WC:2-7 (BUF wins 24-20):
+    // - League-wide re-pick alarms clear (no re-picking after Lock)
+    // - Vic has 1-0-12 (1 win, 0 losses, 12 Absent), accuracy 1.0
+    // - Jesse has 0-0-13 (all 13 Absent, accuracy null)
+    await client.execute({
+      sql: `INSERT INTO game_result (id, winning_team_id, home_score, away_score, result_status)
+            VALUES ('2026:POST:AFC:WC:2-7', 'BUF', 24, 20, 'final')`,
+      args: [],
+    })
+
+    const afterLock = await loadProjectedBracket(client, {
+      authCookie: VIC_COOKIE,
+      now: new Date('2027-01-10T12:00:00Z'),
+    })
+    expect(afterLock.status).toBe('ready')
+    if (afterLock.status !== 'ready') return
+
+    expect(afterLock.isBracketLocked).toBe(true)
+    expect(afterLock.leagueRepickAlarms).toEqual([])
+    expect(afterLock.postseasonRecord).toEqual({
+      wins: 1,
+      losses: 0,
+      absent: 12,
+      pending: 0,
+      points: 1,
+      attempted: 1,
+      accuracy: 1,
+    })
+    expect(afterLock.slots.find((s) => s.gameId === '2026:POST:AFC:WC:2-7')?.grade).toBe(1)
+    expect(afterLock.slots.find((s) => s.gameId === '2026:POST:AFC:WC:2-7')?.result).toEqual({
+      status: 'final',
+      winningTeamId: 'BUF',
+      homeScore: 24,
+      awayScore: 20,
+    })
+    const jesseMeta = afterLock.players.find((p) => p.id === 'lg-1:u-jesse')!
+    expect(jesseMeta.repickCount).toBe(0)
+    expect(jesseMeta.postseasonRecord).toEqual({
+      wins: 0,
+      losses: 0,
+      absent: 13,
+      pending: 0,
+      points: 0,
+      attempted: 0,
+      accuracy: null,
+    })
+  })
 })
