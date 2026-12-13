@@ -121,6 +121,7 @@ export const dbLeague = sqliteTable('league', {
   currentSeason: integer('current_season'),
   currentWeek: integer('current_week'),
   locksAt: integer('locks_at', { mode: 'timestamp' }),
+  bracketLocksAt: integer('bracket_locks_at', { mode: 'timestamp' }),
 })
 export type League = typeof dbLeague.$inferSelect
 export type NewLeague = typeof dbLeague.$inferInsert

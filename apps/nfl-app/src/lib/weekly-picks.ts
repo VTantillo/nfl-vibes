@@ -1,9 +1,12 @@
 import type { Client, Transaction } from '@libsql/client'
 
+import { cascadePostseasonPicksAfterRegularSeasonSave } from './bracket'
 import { loadLeagueSession } from './league-session'
+import { createUlid, errorMatches, MAX_BUSY_RETRIES } from './pick-write-utils'
 import getLeagueCurrentPicks from './queries/get-league-current-picks.sql'
 import getLeaguePickContext from './queries/get-league-pick-context.sql'
 import getLeaguePlayers from './queries/get-league-players.sql'
+import getPlayerSeasonCurrentPicks from './queries/get-player-season-current-picks.sql'
 import getPlayerWeekCurrentPicks from './queries/get-player-week-current-picks.sql'
 import getWeeklyPickGames from './queries/get-weekly-pick-games.sql'
 import insertPickRevision from './queries/insert-pick-revision.sql'
@@ -14,42 +17,6 @@ import {
   resolveWeekLock,
   type WeekEditabilityReason,
 } from './week-lock'
-
-const CROCKFORD_BASE32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
-const MAX_BUSY_RETRIES = 6
-
-function createUlid(timestampMs = Date.now()): string {
-  let time = Math.max(0, Math.floor(timestampMs))
-  let timePart = ''
-  for (let i = 0; i < 10; i++) {
-    timePart = CROCKFORD_BASE32[time % 32] + timePart
-    time = Math.floor(time / 32)
-  }
-
-  const randomBytes = new Uint8Array(10)
-  crypto.getRandomValues(randomBytes)
-  let randPart = ''
-  let buffer = 0
-  let bits = 0
-  for (const byte of randomBytes) {
-    buffer = (buffer << 8) | byte
-    bits += 8
-    while (bits >= 5) {
-      bits -= 5
-      randPart += CROCKFORD_BASE32[(buffer >>> bits) & 31]
-    }
-  }
-  return timePart + randPart.slice(0, 16)
-}
-
-function errorMatches(error: unknown, pattern: RegExp): boolean {
-  let current: unknown = error
-  while (current instanceof Error) {
-    if (pattern.test(current.message)) return true
-    current = (current as Error & { cause?: unknown }).cause
-  }
-  return false
-}
 
 export type WeeklyPickTeam = {
   id: string
@@ -562,6 +529,19 @@ export async function saveWeeklyPicks(
       })
       const existingByGameId = new Map(existingRows.map((r) => [r.game_id, r]))
 
+      const beforeRegularPickRows =
+        validatedPicks.length > 0
+          ? await getPlayerSeasonCurrentPicks.run(tx, {
+              player_id: contextRow.player_id,
+              season,
+            })
+          : []
+      const beforeRegularPicks = new Map<string, string>()
+      for (const row of beforeRegularPickRows) {
+        beforeRegularPicks.set(row.game_id, row.team_id)
+      }
+      const afterRegularPicks = new Map(beforeRegularPicks)
+
       let insertedCount = 0
       let replacedCount = 0
 
@@ -607,8 +587,21 @@ export async function saveWeeklyPicks(
           throw insertRes.error
         }
 
+        afterRegularPicks.set(entry.gameId, entry.teamId)
         if (entry.expectedCurrentPickId !== null) replacedCount++
         else insertedCount++
+      }
+
+      if (insertedCount > 0 || replacedCount > 0) {
+        await cascadePostseasonPicksAfterRegularSeasonSave(tx, {
+          playerId: contextRow.player_id,
+          season,
+          persistedBracketLockAt: contextRow.bracket_locks_at,
+          beforeRegularPicks,
+          afterRegularPicks,
+          savedAt,
+          now,
+        })
       }
 
       await tx.commit()

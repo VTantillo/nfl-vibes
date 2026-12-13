@@ -9,7 +9,6 @@ import {
 import type { ReactNode } from 'react'
 
 import { useNflDevtoolsBridge } from '@/components/devtools/use-nfl-devtools'
-import { PrototypesNavMenu } from '@/components/prototypes-nav-menu'
 import { Providers } from '@/components/providers'
 import { ThemeToggle } from '@/components/theme-toggle'
 
@@ -84,7 +83,12 @@ function RootComponent() {
             Standings
           </Link>
 
-          <PrototypesNavMenu />
+          <Link
+            to="/bracket"
+            className="text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-ring inline-flex h-8 items-center rounded-(--ui-radius) px-2 py-1 text-base font-normal select-none focus-visible:outline-2 focus-visible:outline-offset-2 [&.active]:font-bold"
+          >
+            Bracket
+          </Link>
         </div>
 
         <ThemeToggle />

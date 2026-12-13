@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BracketRouteImport } from './routes/bracket'
 import { Route as PicksRouteImport } from './routes/picks'
 import { Route as StandingsRouteImport } from './routes/standings'
 import { Route as JoinTokenRouteImport } from './routes/join/$token'
@@ -23,6 +24,11 @@ import { Route as PrototypeWeeklyScreensRouteImport } from './routes/prototype/w
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BracketRoute = BracketRouteImport.update({
+  id: '/bracket',
+  path: '/bracket',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PicksRoute = PicksRouteImport.update({
@@ -74,6 +80,7 @@ const PrototypeWeeklyScreensRoute = PrototypeWeeklyScreensRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/bracket': typeof BracketRoute
   '/picks': typeof PicksRoute
   '/standings': typeof StandingsRoute
   '/join/$token': typeof JoinTokenRoute
@@ -86,6 +93,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/bracket': typeof BracketRoute
   '/picks': typeof PicksRoute
   '/standings': typeof StandingsRoute
   '/join/$token': typeof JoinTokenRoute
@@ -99,6 +107,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/bracket': typeof BracketRoute
   '/picks': typeof PicksRoute
   '/standings': typeof StandingsRoute
   '/join/$token': typeof JoinTokenRoute
@@ -113,6 +122,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/bracket'
     | '/picks'
     | '/standings'
     | '/join/$token'
@@ -125,6 +135,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/bracket'
     | '/picks'
     | '/standings'
     | '/join/$token'
@@ -137,6 +148,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/bracket'
     | '/picks'
     | '/standings'
     | '/join/$token'
@@ -150,6 +162,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  BracketRoute: typeof BracketRoute
   PicksRoute: typeof PicksRoute
   StandingsRoute: typeof StandingsRoute
   JoinTokenRoute: typeof JoinTokenRoute
@@ -168,6 +181,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bracket': {
+      id: '/bracket'
+      path: '/bracket'
+      fullPath: '/bracket'
+      preLoaderRoute: typeof BracketRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/picks': {
@@ -238,6 +258,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  BracketRoute: BracketRoute,
   PicksRoute: PicksRoute,
   StandingsRoute: StandingsRoute,
   JoinTokenRoute: JoinTokenRoute,
