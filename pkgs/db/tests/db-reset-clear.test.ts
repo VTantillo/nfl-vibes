@@ -105,6 +105,17 @@ describe('db:reset and db:clear scripts', () => {
       pick: expectedPicks,
     })
 
+    const [seededLeague] = await db.select().from(dbLeague)
+    expect(seededLeague?.currentSeason).toBe(2026)
+    expect(seededLeague?.currentWeek).toBe(14)
+    expect(seededLeague?.locksAt?.toISOString()).toBe('2026-12-10T18:00:00.000Z')
+
+    const regularGames = (await db.select().from(dbRefGame)).filter((g) => g.week !== null)
+    const timedGames = regularGames.filter((g) => g.kickoffAt !== null)
+    const flexGames = regularGames.filter((g) => g.kickoffAt === null)
+    expect(timedGames).toHaveLength(248)
+    expect(flexGames).toHaveLength(24)
+
     // Add a user session and re-run db:reset to confirm it cleanly clears and reseeds.
     const [firstUser] = await db.select().from(dbUser)
     await db

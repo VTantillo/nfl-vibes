@@ -70,6 +70,13 @@ function RootComponent() {
             Home
           </Link>
 
+          <Link
+            to="/picks"
+            className="text-foreground hover:bg-accent hover:text-accent-foreground focus-visible:outline-ring inline-flex h-8 items-center rounded-(--ui-radius) px-2 py-1 text-base font-normal select-none focus-visible:outline-2 focus-visible:outline-offset-2 [&.active]:font-bold"
+          >
+            Picks
+          </Link>
+
           <PrototypesNavMenu />
         </div>
 

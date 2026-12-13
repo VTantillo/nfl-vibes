@@ -9,6 +9,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['sea']!.id,
     awayTeamId: dbTeams['ne']!.id,
+    kickoffAt: new Date('2026-09-10T00:20:00.000Z'),
   },
   {
     id: 'id',
@@ -16,6 +17,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['lar']!.id,
     awayTeamId: dbTeams['sf']!.id,
+    kickoffAt: new Date('2026-09-11T00:35:00.000Z'),
   },
   {
     id: 'id',
@@ -23,6 +25,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['car']!.id,
     awayTeamId: dbTeams['chi']!.id,
+    kickoffAt: new Date('2026-09-13T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -30,6 +33,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['cin']!.id,
     awayTeamId: dbTeams['tb']!.id,
+    kickoffAt: new Date('2026-09-13T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -37,6 +41,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['det']!.id,
     awayTeamId: dbTeams['no']!.id,
+    kickoffAt: new Date('2026-09-13T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -44,6 +49,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['hou']!.id,
     awayTeamId: dbTeams['buf']!.id,
+    kickoffAt: new Date('2026-09-13T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -51,6 +57,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['ind']!.id,
     awayTeamId: dbTeams['bal']!.id,
+    kickoffAt: new Date('2026-09-13T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -58,6 +65,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['jax']!.id,
     awayTeamId: dbTeams['cle']!.id,
+    kickoffAt: new Date('2026-09-13T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -65,6 +73,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['pit']!.id,
     awayTeamId: dbTeams['atl']!.id,
+    kickoffAt: new Date('2026-09-13T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -72,6 +81,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['ten']!.id,
     awayTeamId: dbTeams['nyj']!.id,
+    kickoffAt: new Date('2026-09-13T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -79,6 +89,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['lac']!.id,
     awayTeamId: dbTeams['ari']!.id,
+    kickoffAt: new Date('2026-09-13T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -86,6 +97,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['lv']!.id,
     awayTeamId: dbTeams['mia']!.id,
+    kickoffAt: new Date('2026-09-13T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -93,6 +105,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['min']!.id,
     awayTeamId: dbTeams['gb']!.id,
+    kickoffAt: new Date('2026-09-13T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -100,6 +113,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['phi']!.id,
     awayTeamId: dbTeams['wsh']!.id,
+    kickoffAt: new Date('2026-09-13T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -107,6 +121,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['nyg']!.id,
     awayTeamId: dbTeams['dal']!.id,
+    kickoffAt: new Date('2026-09-14T00:20:00.000Z'),
   },
   {
     id: 'id',
@@ -114,6 +129,7 @@ const refGames: Array<NewRefGame> = [
     week: 1,
     homeTeamId: dbTeams['kc']!.id,
     awayTeamId: dbTeams['den']!.id,
+    kickoffAt: new Date('2026-09-15T00:15:00.000Z'),
   },
 
   // Week 2
@@ -123,6 +139,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['buf']!.id,
     awayTeamId: dbTeams['det']!.id,
+    kickoffAt: new Date('2026-09-18T00:15:00.000Z'),
   },
   {
     id: 'id',
@@ -130,6 +147,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['atl']!.id,
     awayTeamId: dbTeams['car']!.id,
+    kickoffAt: new Date('2026-09-20T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -137,6 +155,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['bal']!.id,
     awayTeamId: dbTeams['no']!.id,
+    kickoffAt: new Date('2026-09-20T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -144,6 +163,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['chi']!.id,
     awayTeamId: dbTeams['min']!.id,
+    kickoffAt: new Date('2026-09-20T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -151,6 +171,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['hou']!.id,
     awayTeamId: dbTeams['cin']!.id,
+    kickoffAt: new Date('2026-09-20T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -158,6 +179,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['ne']!.id,
     awayTeamId: dbTeams['pit']!.id,
+    kickoffAt: new Date('2026-09-20T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -165,6 +187,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['nyj']!.id,
     awayTeamId: dbTeams['gb']!.id,
+    kickoffAt: new Date('2026-09-20T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -172,6 +195,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['tb']!.id,
     awayTeamId: dbTeams['cle']!.id,
+    kickoffAt: new Date('2026-09-20T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -179,6 +203,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['ten']!.id,
     awayTeamId: dbTeams['phi']!.id,
+    kickoffAt: new Date('2026-09-20T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -186,6 +211,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['den']!.id,
     awayTeamId: dbTeams['jax']!.id,
+    kickoffAt: new Date('2026-09-20T20:05:00.000Z'),
   },
   {
     id: 'id',
@@ -193,6 +219,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['lac']!.id,
     awayTeamId: dbTeams['lv']!.id,
+    kickoffAt: new Date('2026-09-20T20:05:00.000Z'),
   },
   {
     id: 'id',
@@ -200,6 +227,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['ari']!.id,
     awayTeamId: dbTeams['sea']!.id,
+    kickoffAt: new Date('2026-09-20T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -207,6 +235,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['dal']!.id,
     awayTeamId: dbTeams['wsh']!.id,
+    kickoffAt: new Date('2026-09-20T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -214,6 +243,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['sf']!.id,
     awayTeamId: dbTeams['mia']!.id,
+    kickoffAt: new Date('2026-09-20T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -221,6 +251,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['kc']!.id,
     awayTeamId: dbTeams['ind']!.id,
+    kickoffAt: new Date('2026-09-21T00:20:00.000Z'),
   },
   {
     id: 'id',
@@ -228,6 +259,7 @@ const refGames: Array<NewRefGame> = [
     week: 2,
     homeTeamId: dbTeams['lar']!.id,
     awayTeamId: dbTeams['nyg']!.id,
+    kickoffAt: new Date('2026-09-22T00:15:00.000Z'),
   },
 
   // Week 3
@@ -237,6 +269,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['gb']!.id,
     awayTeamId: dbTeams['atl']!.id,
+    kickoffAt: new Date('2026-09-25T00:15:00.000Z'),
   },
   {
     id: 'id',
@@ -244,6 +277,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['buf']!.id,
     awayTeamId: dbTeams['lac']!.id,
+    kickoffAt: new Date('2026-09-27T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -251,6 +285,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['cle']!.id,
     awayTeamId: dbTeams['car']!.id,
+    kickoffAt: new Date('2026-09-27T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -258,6 +293,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['det']!.id,
     awayTeamId: dbTeams['nyj']!.id,
+    kickoffAt: new Date('2026-09-27T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -265,6 +301,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['ind']!.id,
     awayTeamId: dbTeams['hou']!.id,
+    kickoffAt: new Date('2026-09-27T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -272,6 +309,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['jax']!.id,
     awayTeamId: dbTeams['ne']!.id,
+    kickoffAt: new Date('2026-09-27T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -279,6 +317,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['mia']!.id,
     awayTeamId: dbTeams['kc']!.id,
+    kickoffAt: new Date('2026-09-27T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -286,6 +325,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['nyg']!.id,
     awayTeamId: dbTeams['ten']!.id,
+    kickoffAt: new Date('2026-09-27T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -293,6 +333,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['pit']!.id,
     awayTeamId: dbTeams['cin']!.id,
+    kickoffAt: new Date('2026-09-27T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -300,6 +341,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['sea']!.id,
+    kickoffAt: new Date('2026-09-27T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -307,6 +349,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['sf']!.id,
     awayTeamId: dbTeams['ari']!.id,
+    kickoffAt: new Date('2026-09-27T20:05:00.000Z'),
   },
   {
     id: 'id',
@@ -314,6 +357,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['tb']!.id,
     awayTeamId: dbTeams['min']!.id,
+    kickoffAt: new Date('2026-09-27T20:05:00.000Z'),
   },
   {
     id: 'id',
@@ -321,6 +365,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['dal']!.id,
     awayTeamId: dbTeams['bal']!.id,
+    kickoffAt: new Date('2026-09-27T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -328,6 +373,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['no']!.id,
     awayTeamId: dbTeams['lv']!.id,
+    kickoffAt: new Date('2026-09-27T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -335,6 +381,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['den']!.id,
     awayTeamId: dbTeams['lar']!.id,
+    kickoffAt: new Date('2026-09-28T00:20:00.000Z'),
   },
   {
     id: 'id',
@@ -342,6 +389,7 @@ const refGames: Array<NewRefGame> = [
     week: 3,
     homeTeamId: dbTeams['chi']!.id,
     awayTeamId: dbTeams['phi']!.id,
+    kickoffAt: new Date('2026-09-29T00:15:00.000Z'),
   },
 
   // Week 4
@@ -351,6 +399,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['cle']!.id,
     awayTeamId: dbTeams['pit']!.id,
+    kickoffAt: new Date('2026-10-02T00:15:00.000Z'),
   },
   {
     id: 'id',
@@ -358,6 +407,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['ind']!.id,
+    kickoffAt: new Date('2026-10-04T13:30:00.000Z'),
   },
   {
     id: 'id',
@@ -365,6 +415,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['bal']!.id,
     awayTeamId: dbTeams['ten']!.id,
+    kickoffAt: new Date('2026-10-04T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -372,6 +423,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['buf']!.id,
     awayTeamId: dbTeams['ne']!.id,
+    kickoffAt: new Date('2026-10-04T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -379,6 +431,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['chi']!.id,
     awayTeamId: dbTeams['nyj']!.id,
+    kickoffAt: new Date('2026-10-04T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -386,6 +439,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['cin']!.id,
     awayTeamId: dbTeams['jax']!.id,
+    kickoffAt: new Date('2026-10-04T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -393,6 +447,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['hou']!.id,
     awayTeamId: dbTeams['dal']!.id,
+    kickoffAt: new Date('2026-10-04T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -400,6 +455,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['nyg']!.id,
     awayTeamId: dbTeams['ari']!.id,
+    kickoffAt: new Date('2026-10-04T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -407,6 +463,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['phi']!.id,
     awayTeamId: dbTeams['lar']!.id,
+    kickoffAt: new Date('2026-10-04T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -414,6 +471,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['tb']!.id,
     awayTeamId: dbTeams['gb']!.id,
+    kickoffAt: new Date('2026-10-04T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -421,6 +479,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['min']!.id,
     awayTeamId: dbTeams['mia']!.id,
+    kickoffAt: new Date('2026-10-04T20:05:00.000Z'),
   },
   {
     id: 'id',
@@ -428,6 +487,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['lv']!.id,
     awayTeamId: dbTeams['kc']!.id,
+    kickoffAt: new Date('2026-10-04T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -435,6 +495,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['sea']!.id,
     awayTeamId: dbTeams['lac']!.id,
+    kickoffAt: new Date('2026-10-04T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -442,6 +503,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['sf']!.id,
     awayTeamId: dbTeams['den']!.id,
+    kickoffAt: new Date('2026-10-04T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -449,6 +511,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['car']!.id,
     awayTeamId: dbTeams['det']!.id,
+    kickoffAt: new Date('2026-10-05T00:20:00.000Z'),
   },
   {
     id: 'id',
@@ -456,6 +519,7 @@ const refGames: Array<NewRefGame> = [
     week: 4,
     homeTeamId: dbTeams['no']!.id,
     awayTeamId: dbTeams['atl']!.id,
+    kickoffAt: new Date('2026-10-06T00:15:00.000Z'),
   },
 
   // Week 5
@@ -465,6 +529,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['dal']!.id,
     awayTeamId: dbTeams['tb']!.id,
+    kickoffAt: new Date('2026-10-09T00:15:00.000Z'),
   },
   {
     id: 'id',
@@ -472,6 +537,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['jax']!.id,
     awayTeamId: dbTeams['phi']!.id,
+    kickoffAt: new Date('2026-10-11T13:30:00.000Z'),
   },
   {
     id: 'id',
@@ -479,6 +545,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['mia']!.id,
     awayTeamId: dbTeams['cin']!.id,
+    kickoffAt: new Date('2026-10-11T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -486,6 +553,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['ne']!.id,
     awayTeamId: dbTeams['lv']!.id,
+    kickoffAt: new Date('2026-10-11T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -493,6 +561,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['no']!.id,
     awayTeamId: dbTeams['min']!.id,
+    kickoffAt: new Date('2026-10-11T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -500,6 +569,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['nyj']!.id,
     awayTeamId: dbTeams['cle']!.id,
+    kickoffAt: new Date('2026-10-11T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -507,6 +577,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['pit']!.id,
     awayTeamId: dbTeams['ind']!.id,
+    kickoffAt: new Date('2026-10-11T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -514,6 +585,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['ten']!.id,
     awayTeamId: dbTeams['hou']!.id,
+    kickoffAt: new Date('2026-10-11T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -521,6 +593,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['nyg']!.id,
+    kickoffAt: new Date('2026-10-11T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -528,6 +601,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['gb']!.id,
     awayTeamId: dbTeams['chi']!.id,
+    kickoffAt: new Date('2026-10-11T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -535,6 +609,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['lac']!.id,
     awayTeamId: dbTeams['den']!.id,
+    kickoffAt: new Date('2026-10-11T20:05:00.000Z'),
   },
   {
     id: 'id',
@@ -542,6 +617,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['ari']!.id,
     awayTeamId: dbTeams['det']!.id,
+    kickoffAt: new Date('2026-10-11T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -549,6 +625,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['sea']!.id,
     awayTeamId: dbTeams['sf']!.id,
+    kickoffAt: new Date('2026-10-11T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -556,6 +633,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['atl']!.id,
     awayTeamId: dbTeams['bal']!.id,
+    kickoffAt: new Date('2026-10-12T00:20:00.000Z'),
   },
   {
     id: 'id',
@@ -563,6 +641,7 @@ const refGames: Array<NewRefGame> = [
     week: 5,
     homeTeamId: dbTeams['lar']!.id,
     awayTeamId: dbTeams['buf']!.id,
+    kickoffAt: new Date('2026-10-13T00:15:00.000Z'),
   },
 
   // Week 6
@@ -572,6 +651,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['den']!.id,
     awayTeamId: dbTeams['sea']!.id,
+    kickoffAt: new Date('2026-10-16T00:15:00.000Z'),
   },
   {
     id: 'id',
@@ -579,6 +659,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['jax']!.id,
     awayTeamId: dbTeams['hou']!.id,
+    kickoffAt: new Date('2026-10-18T13:30:00.000Z'),
   },
   {
     id: 'id',
@@ -586,6 +667,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['atl']!.id,
     awayTeamId: dbTeams['chi']!.id,
+    kickoffAt: new Date('2026-10-18T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -593,6 +675,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['cle']!.id,
     awayTeamId: dbTeams['bal']!.id,
+    kickoffAt: new Date('2026-10-18T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -600,6 +683,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['ind']!.id,
     awayTeamId: dbTeams['ten']!.id,
+    kickoffAt: new Date('2026-10-18T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -607,6 +691,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['ne']!.id,
     awayTeamId: dbTeams['nyj']!.id,
+    kickoffAt: new Date('2026-10-18T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -614,6 +699,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['nyg']!.id,
     awayTeamId: dbTeams['no']!.id,
+    kickoffAt: new Date('2026-10-18T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -621,6 +707,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['phi']!.id,
     awayTeamId: dbTeams['car']!.id,
+    kickoffAt: new Date('2026-10-18T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -628,6 +715,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['tb']!.id,
     awayTeamId: dbTeams['pit']!.id,
+    kickoffAt: new Date('2026-10-18T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -635,6 +723,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['lar']!.id,
     awayTeamId: dbTeams['ari']!.id,
+    kickoffAt: new Date('2026-10-18T20:05:00.000Z'),
   },
   {
     id: 'id',
@@ -642,6 +731,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['kc']!.id,
     awayTeamId: dbTeams['lac']!.id,
+    kickoffAt: new Date('2026-10-18T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -649,6 +739,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['lv']!.id,
     awayTeamId: dbTeams['buf']!.id,
+    kickoffAt: new Date('2026-10-18T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -656,6 +747,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['gb']!.id,
     awayTeamId: dbTeams['dal']!.id,
+    kickoffAt: new Date('2026-10-19T00:20:00.000Z'),
   },
   {
     id: 'id',
@@ -663,6 +755,7 @@ const refGames: Array<NewRefGame> = [
     week: 6,
     homeTeamId: dbTeams['sf']!.id,
     awayTeamId: dbTeams['wsh']!.id,
+    kickoffAt: new Date('2026-10-20T00:15:00.000Z'),
   },
 
   // Week 7
@@ -672,6 +765,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['chi']!.id,
     awayTeamId: dbTeams['ne']!.id,
+    kickoffAt: new Date('2026-10-23T00:15:00.000Z'),
   },
   {
     id: 'id',
@@ -679,6 +773,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['no']!.id,
     awayTeamId: dbTeams['pit']!.id,
+    kickoffAt: new Date('2026-10-25T13:30:00.000Z'),
   },
   {
     id: 'id',
@@ -686,6 +781,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['atl']!.id,
     awayTeamId: dbTeams['sf']!.id,
+    kickoffAt: new Date('2026-10-25T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -693,6 +789,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['bal']!.id,
     awayTeamId: dbTeams['cin']!.id,
+    kickoffAt: new Date('2026-10-25T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -700,6 +797,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['car']!.id,
     awayTeamId: dbTeams['tb']!.id,
+    kickoffAt: new Date('2026-10-25T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -707,6 +805,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['hou']!.id,
     awayTeamId: dbTeams['nyg']!.id,
+    kickoffAt: new Date('2026-10-25T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -714,6 +813,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['min']!.id,
     awayTeamId: dbTeams['ind']!.id,
+    kickoffAt: new Date('2026-10-25T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -721,6 +821,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['nyj']!.id,
     awayTeamId: dbTeams['mia']!.id,
+    kickoffAt: new Date('2026-10-25T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -728,6 +829,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['ten']!.id,
     awayTeamId: dbTeams['cle']!.id,
+    kickoffAt: new Date('2026-10-25T17:00:00.000Z'),
   },
   {
     id: 'id',
@@ -735,6 +837,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['ari']!.id,
     awayTeamId: dbTeams['den']!.id,
+    kickoffAt: new Date('2026-10-25T20:05:00.000Z'),
   },
   {
     id: 'id',
@@ -742,6 +845,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['det']!.id,
     awayTeamId: dbTeams['gb']!.id,
+    kickoffAt: new Date('2026-10-25T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -749,6 +853,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['lv']!.id,
     awayTeamId: dbTeams['lar']!.id,
+    kickoffAt: new Date('2026-10-25T20:25:00.000Z'),
   },
   {
     id: 'id',
@@ -756,6 +861,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['sea']!.id,
     awayTeamId: dbTeams['kc']!.id,
+    kickoffAt: new Date('2026-10-26T00:20:00.000Z'),
   },
   {
     id: 'id',
@@ -763,6 +869,7 @@ const refGames: Array<NewRefGame> = [
     week: 7,
     homeTeamId: dbTeams['phi']!.id,
     awayTeamId: dbTeams['dal']!.id,
+    kickoffAt: new Date('2026-10-27T00:15:00.000Z'),
   },
 
   // Week 8
@@ -772,6 +879,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['gb']!.id,
     awayTeamId: dbTeams['car']!.id,
+    kickoffAt: new Date('2026-10-30T00:15:00.000Z'),
   },
   {
     id: 'id',
@@ -779,6 +887,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['buf']!.id,
     awayTeamId: dbTeams['bal']!.id,
+    kickoffAt: new Date('2026-11-01T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -786,6 +895,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['cin']!.id,
     awayTeamId: dbTeams['ten']!.id,
+    kickoffAt: new Date('2026-11-01T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -793,6 +903,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['dal']!.id,
     awayTeamId: dbTeams['ari']!.id,
+    kickoffAt: new Date('2026-11-01T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -800,6 +911,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['det']!.id,
     awayTeamId: dbTeams['min']!.id,
+    kickoffAt: new Date('2026-11-01T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -807,6 +919,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['jax']!.id,
     awayTeamId: dbTeams['ind']!.id,
+    kickoffAt: new Date('2026-11-01T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -814,6 +927,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['nyj']!.id,
     awayTeamId: dbTeams['lv']!.id,
+    kickoffAt: new Date('2026-11-01T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -821,6 +935,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['pit']!.id,
     awayTeamId: dbTeams['cle']!.id,
+    kickoffAt: new Date('2026-11-01T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -828,6 +943,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['tb']!.id,
     awayTeamId: dbTeams['atl']!.id,
+    kickoffAt: new Date('2026-11-01T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -835,6 +951,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['lar']!.id,
     awayTeamId: dbTeams['lac']!.id,
+    kickoffAt: new Date('2026-11-01T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -842,6 +959,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['den']!.id,
     awayTeamId: dbTeams['kc']!.id,
+    kickoffAt: new Date('2026-11-01T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -849,6 +967,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['mia']!.id,
     awayTeamId: dbTeams['ne']!.id,
+    kickoffAt: new Date('2026-11-01T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -856,6 +975,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['phi']!.id,
+    kickoffAt: new Date('2026-11-02T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -863,6 +983,7 @@ const refGames: Array<NewRefGame> = [
     week: 8,
     homeTeamId: dbTeams['sea']!.id,
     awayTeamId: dbTeams['chi']!.id,
+    kickoffAt: new Date('2026-11-03T01:15:00.000Z'),
   },
 
   // Week 9
@@ -872,6 +993,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['bal']!.id,
     awayTeamId: dbTeams['jax']!.id,
+    kickoffAt: new Date('2026-11-06T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -879,6 +1001,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['atl']!.id,
     awayTeamId: dbTeams['cin']!.id,
+    kickoffAt: new Date('2026-11-08T14:30:00.000Z'),
   },
   {
     id: 'id',
@@ -886,6 +1009,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['car']!.id,
     awayTeamId: dbTeams['den']!.id,
+    kickoffAt: new Date('2026-11-08T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -893,6 +1017,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['ind']!.id,
     awayTeamId: dbTeams['dal']!.id,
+    kickoffAt: new Date('2026-11-08T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -900,6 +1025,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['kc']!.id,
     awayTeamId: dbTeams['nyj']!.id,
+    kickoffAt: new Date('2026-11-08T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -907,6 +1033,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['mia']!.id,
     awayTeamId: dbTeams['det']!.id,
+    kickoffAt: new Date('2026-11-08T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -914,6 +1041,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['no']!.id,
     awayTeamId: dbTeams['cle']!.id,
+    kickoffAt: new Date('2026-11-08T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -921,6 +1049,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['phi']!.id,
     awayTeamId: dbTeams['nyg']!.id,
+    kickoffAt: new Date('2026-11-08T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -928,6 +1057,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['lar']!.id,
+    kickoffAt: new Date('2026-11-08T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -935,6 +1065,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['lac']!.id,
     awayTeamId: dbTeams['hou']!.id,
+    kickoffAt: new Date('2026-11-08T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -942,6 +1073,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['sf']!.id,
     awayTeamId: dbTeams['lv']!.id,
+    kickoffAt: new Date('2026-11-08T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -949,6 +1081,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['ne']!.id,
     awayTeamId: dbTeams['gb']!.id,
+    kickoffAt: new Date('2026-11-08T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -956,6 +1089,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['sea']!.id,
     awayTeamId: dbTeams['ari']!.id,
+    kickoffAt: new Date('2026-11-08T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -963,6 +1097,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['chi']!.id,
     awayTeamId: dbTeams['tb']!.id,
+    kickoffAt: new Date('2026-11-09T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -970,6 +1105,7 @@ const refGames: Array<NewRefGame> = [
     week: 9,
     homeTeamId: dbTeams['min']!.id,
     awayTeamId: dbTeams['buf']!.id,
+    kickoffAt: new Date('2026-11-10T01:15:00.000Z'),
   },
 
   // Week 10
@@ -979,6 +1115,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['nyg']!.id,
     awayTeamId: dbTeams['wsh']!.id,
+    kickoffAt: new Date('2026-11-13T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -986,6 +1123,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['det']!.id,
     awayTeamId: dbTeams['ne']!.id,
+    kickoffAt: new Date('2026-11-15T14:30:00.000Z'),
   },
   {
     id: 'id',
@@ -993,6 +1131,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['atl']!.id,
     awayTeamId: dbTeams['kc']!.id,
+    kickoffAt: new Date('2026-11-15T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1000,6 +1139,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['cle']!.id,
     awayTeamId: dbTeams['hou']!.id,
+    kickoffAt: new Date('2026-11-15T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1007,6 +1147,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['gb']!.id,
     awayTeamId: dbTeams['min']!.id,
+    kickoffAt: new Date('2026-11-15T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1014,6 +1155,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['ind']!.id,
     awayTeamId: dbTeams['mia']!.id,
+    kickoffAt: new Date('2026-11-15T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1021,6 +1163,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['no']!.id,
     awayTeamId: dbTeams['car']!.id,
+    kickoffAt: new Date('2026-11-15T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1028,6 +1171,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['nyj']!.id,
     awayTeamId: dbTeams['buf']!.id,
+    kickoffAt: new Date('2026-11-15T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1035,6 +1179,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['ten']!.id,
     awayTeamId: dbTeams['jax']!.id,
+    kickoffAt: new Date('2026-11-15T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1042,6 +1187,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['ari']!.id,
     awayTeamId: dbTeams['lar']!.id,
+    kickoffAt: new Date('2026-11-15T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -1049,6 +1195,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['lv']!.id,
     awayTeamId: dbTeams['sea']!.id,
+    kickoffAt: new Date('2026-11-15T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -1056,6 +1203,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['dal']!.id,
     awayTeamId: dbTeams['sf']!.id,
+    kickoffAt: new Date('2026-11-15T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1063,6 +1211,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['cin']!.id,
     awayTeamId: dbTeams['pit']!.id,
+    kickoffAt: new Date('2026-11-16T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -1070,6 +1219,7 @@ const refGames: Array<NewRefGame> = [
     week: 10,
     homeTeamId: dbTeams['bal']!.id,
     awayTeamId: dbTeams['lac']!.id,
+    kickoffAt: new Date('2026-11-17T01:15:00.000Z'),
   },
 
   // Week 11
@@ -1079,6 +1229,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['hou']!.id,
     awayTeamId: dbTeams['ind']!.id,
+    kickoffAt: new Date('2026-11-20T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -1086,6 +1237,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['buf']!.id,
     awayTeamId: dbTeams['mia']!.id,
+    kickoffAt: new Date('2026-11-22T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1093,6 +1245,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['car']!.id,
     awayTeamId: dbTeams['bal']!.id,
+    kickoffAt: new Date('2026-11-22T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1100,6 +1253,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['chi']!.id,
     awayTeamId: dbTeams['no']!.id,
+    kickoffAt: new Date('2026-11-22T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1107,6 +1261,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['dal']!.id,
     awayTeamId: dbTeams['ten']!.id,
+    kickoffAt: new Date('2026-11-22T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1114,6 +1269,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['det']!.id,
     awayTeamId: dbTeams['tb']!.id,
+    kickoffAt: new Date('2026-11-22T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1121,6 +1277,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['kc']!.id,
     awayTeamId: dbTeams['ari']!.id,
+    kickoffAt: new Date('2026-11-22T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1128,6 +1285,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['nyg']!.id,
     awayTeamId: dbTeams['jax']!.id,
+    kickoffAt: new Date('2026-11-22T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1135,6 +1293,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['lac']!.id,
     awayTeamId: dbTeams['nyj']!.id,
+    kickoffAt: new Date('2026-11-22T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -1142,6 +1301,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['den']!.id,
     awayTeamId: dbTeams['lv']!.id,
+    kickoffAt: new Date('2026-11-22T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1149,6 +1309,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['phi']!.id,
     awayTeamId: dbTeams['pit']!.id,
+    kickoffAt: new Date('2026-11-22T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1156,6 +1317,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['sf']!.id,
     awayTeamId: dbTeams['min']!.id,
+    kickoffAt: new Date('2026-11-23T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -1163,6 +1325,7 @@ const refGames: Array<NewRefGame> = [
     week: 11,
     homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['cin']!.id,
+    kickoffAt: new Date('2026-11-24T01:15:00.000Z'),
   },
 
   // Week 12
@@ -1172,6 +1335,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['lar']!.id,
     awayTeamId: dbTeams['gb']!.id,
+    kickoffAt: new Date('2026-11-26T01:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1179,6 +1343,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['det']!.id,
     awayTeamId: dbTeams['chi']!.id,
+    kickoffAt: new Date('2026-11-26T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1186,6 +1351,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['dal']!.id,
     awayTeamId: dbTeams['phi']!.id,
+    kickoffAt: new Date('2026-11-26T21:30:00.000Z'),
   },
   {
     id: 'id',
@@ -1193,6 +1359,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['buf']!.id,
     awayTeamId: dbTeams['kc']!.id,
+    kickoffAt: new Date('2026-11-27T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -1200,6 +1367,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['pit']!.id,
     awayTeamId: dbTeams['den']!.id,
+    kickoffAt: new Date('2026-11-27T20:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1207,6 +1375,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['cin']!.id,
     awayTeamId: dbTeams['no']!.id,
+    kickoffAt: new Date('2026-11-29T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1214,6 +1383,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['cle']!.id,
     awayTeamId: dbTeams['lv']!.id,
+    kickoffAt: new Date('2026-11-30T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -1221,6 +1391,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['hou']!.id,
     awayTeamId: dbTeams['bal']!.id,
+    kickoffAt: new Date('2026-11-29T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1228,6 +1399,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['ind']!.id,
     awayTeamId: dbTeams['nyg']!.id,
+    kickoffAt: new Date('2026-11-29T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1235,6 +1407,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['mia']!.id,
     awayTeamId: dbTeams['nyj']!.id,
+    kickoffAt: new Date('2026-11-29T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1242,6 +1415,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['min']!.id,
     awayTeamId: dbTeams['atl']!.id,
+    kickoffAt: new Date('2026-11-29T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1249,6 +1423,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['jax']!.id,
     awayTeamId: dbTeams['ten']!.id,
+    kickoffAt: new Date('2026-11-29T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1256,6 +1431,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['ari']!.id,
     awayTeamId: dbTeams['wsh']!.id,
+    kickoffAt: new Date('2026-11-29T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1263,6 +1439,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['sf']!.id,
     awayTeamId: dbTeams['sea']!.id,
+    kickoffAt: new Date('2026-11-29T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1270,6 +1447,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['lac']!.id,
     awayTeamId: dbTeams['ne']!.id,
+    kickoffAt: new Date('2026-11-29T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -1277,6 +1455,7 @@ const refGames: Array<NewRefGame> = [
     week: 12,
     homeTeamId: dbTeams['tb']!.id,
     awayTeamId: dbTeams['car']!.id,
+    kickoffAt: new Date('2026-12-01T01:15:00.000Z'),
   },
 
   // Week 13
@@ -1286,6 +1465,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['lar']!.id,
     awayTeamId: dbTeams['kc']!.id,
+    kickoffAt: new Date('2026-12-04T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -1293,6 +1473,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['atl']!.id,
     awayTeamId: dbTeams['det']!.id,
+    kickoffAt: new Date('2026-12-06T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1300,6 +1481,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['chi']!.id,
     awayTeamId: dbTeams['jax']!.id,
+    kickoffAt: new Date('2026-12-06T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1307,6 +1489,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['cle']!.id,
     awayTeamId: dbTeams['cin']!.id,
+    kickoffAt: new Date('2026-12-06T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1314,6 +1497,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['no']!.id,
     awayTeamId: dbTeams['gb']!.id,
+    kickoffAt: new Date('2026-12-06T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1321,6 +1505,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['nyg']!.id,
     awayTeamId: dbTeams['sf']!.id,
+    kickoffAt: new Date('2026-12-06T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1328,6 +1513,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['tb']!.id,
     awayTeamId: dbTeams['lac']!.id,
+    kickoffAt: new Date('2026-12-06T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1335,6 +1521,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['ten']!.id,
     awayTeamId: dbTeams['wsh']!.id,
+    kickoffAt: new Date('2026-12-06T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1342,6 +1529,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['ari']!.id,
     awayTeamId: dbTeams['phi']!.id,
+    kickoffAt: new Date('2026-12-06T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -1349,6 +1537,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['den']!.id,
     awayTeamId: dbTeams['mia']!.id,
+    kickoffAt: new Date('2026-12-06T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -1356,6 +1545,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['min']!.id,
     awayTeamId: dbTeams['car']!.id,
+    kickoffAt: new Date('2026-12-06T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1363,6 +1553,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['ne']!.id,
     awayTeamId: dbTeams['buf']!.id,
+    kickoffAt: new Date('2026-12-06T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1370,6 +1561,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['pit']!.id,
     awayTeamId: dbTeams['hou']!.id,
+    kickoffAt: new Date('2026-12-07T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -1377,6 +1569,7 @@ const refGames: Array<NewRefGame> = [
     week: 13,
     homeTeamId: dbTeams['sea']!.id,
     awayTeamId: dbTeams['dal']!.id,
+    kickoffAt: new Date('2026-12-08T01:15:00.000Z'),
   },
 
   // Week 14
@@ -1386,6 +1579,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['ne']!.id,
     awayTeamId: dbTeams['min']!.id,
+    kickoffAt: new Date('2026-12-11T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -1393,6 +1587,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['bal']!.id,
     awayTeamId: dbTeams['tb']!.id,
+    kickoffAt: new Date('2026-12-13T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1400,6 +1595,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['car']!.id,
     awayTeamId: dbTeams['no']!.id,
+    kickoffAt: new Date('2026-12-13T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1407,6 +1603,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['cle']!.id,
     awayTeamId: dbTeams['atl']!.id,
+    kickoffAt: new Date('2026-12-13T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1414,6 +1611,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['det']!.id,
     awayTeamId: dbTeams['ten']!.id,
+    kickoffAt: new Date('2026-12-13T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1421,6 +1619,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['mia']!.id,
     awayTeamId: dbTeams['chi']!.id,
+    kickoffAt: new Date('2026-12-13T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1428,6 +1627,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['nyj']!.id,
     awayTeamId: dbTeams['den']!.id,
+    kickoffAt: new Date('2026-12-13T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1435,6 +1635,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['phi']!.id,
     awayTeamId: dbTeams['ind']!.id,
+    kickoffAt: new Date('2026-12-13T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1442,6 +1643,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['hou']!.id,
+    kickoffAt: new Date('2026-12-13T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1449,6 +1651,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['lv']!.id,
     awayTeamId: dbTeams['lac']!.id,
+    kickoffAt: new Date('2026-12-13T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -1456,6 +1659,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['cin']!.id,
     awayTeamId: dbTeams['kc']!.id,
+    kickoffAt: new Date('2026-12-13T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1463,6 +1667,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['sea']!.id,
     awayTeamId: dbTeams['nyg']!.id,
+    kickoffAt: new Date('2026-12-13T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1470,6 +1675,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['sf']!.id,
     awayTeamId: dbTeams['lar']!.id,
+    kickoffAt: new Date('2026-12-13T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1477,6 +1683,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['gb']!.id,
     awayTeamId: dbTeams['buf']!.id,
+    kickoffAt: new Date('2026-12-14T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -1484,6 +1691,7 @@ const refGames: Array<NewRefGame> = [
     week: 14,
     homeTeamId: dbTeams['jax']!.id,
     awayTeamId: dbTeams['pit']!.id,
+    kickoffAt: new Date('2026-12-15T01:15:00.000Z'),
   },
 
   // Week 15
@@ -1493,6 +1701,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['lac']!.id,
     awayTeamId: dbTeams['sf']!.id,
+    kickoffAt: new Date('2026-12-18T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -1500,6 +1709,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['phi']!.id,
     awayTeamId: dbTeams['sea']!.id,
+    kickoffAt: new Date('2026-12-19T22:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1507,6 +1717,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['buf']!.id,
     awayTeamId: dbTeams['chi']!.id,
+    kickoffAt: new Date('2026-12-20T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -1514,6 +1725,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['car']!.id,
     awayTeamId: dbTeams['cin']!.id,
+    kickoffAt: new Date('2026-12-20T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1521,6 +1733,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['gb']!.id,
     awayTeamId: dbTeams['mia']!.id,
+    kickoffAt: new Date('2026-12-20T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1528,6 +1741,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['hou']!.id,
     awayTeamId: dbTeams['jax']!.id,
+    kickoffAt: new Date('2026-12-20T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1535,6 +1749,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['nyg']!.id,
     awayTeamId: dbTeams['cle']!.id,
+    kickoffAt: new Date('2026-12-20T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1542,6 +1757,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['pit']!.id,
     awayTeamId: dbTeams['bal']!.id,
+    kickoffAt: new Date('2026-12-20T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1549,6 +1765,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['tb']!.id,
     awayTeamId: dbTeams['no']!.id,
+    kickoffAt: new Date('2026-12-20T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1556,6 +1773,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['ten']!.id,
     awayTeamId: dbTeams['ind']!.id,
+    kickoffAt: new Date('2026-12-20T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1563,6 +1781,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['atl']!.id,
+    kickoffAt: new Date('2026-12-20T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1570,6 +1789,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['ari']!.id,
     awayTeamId: dbTeams['nyj']!.id,
+    kickoffAt: new Date('2026-12-20T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -1577,6 +1797,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['lar']!.id,
     awayTeamId: dbTeams['dal']!.id,
+    kickoffAt: new Date('2026-12-20T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1584,6 +1805,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['lv']!.id,
     awayTeamId: dbTeams['den']!.id,
+    kickoffAt: new Date('2026-12-20T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1591,6 +1813,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['min']!.id,
     awayTeamId: dbTeams['det']!.id,
+    kickoffAt: new Date('2026-12-21T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -1598,6 +1821,7 @@ const refGames: Array<NewRefGame> = [
     week: 15,
     homeTeamId: dbTeams['kc']!.id,
     awayTeamId: dbTeams['ne']!.id,
+    kickoffAt: new Date('2026-12-22T01:15:00.000Z'),
   },
 
   // Week 16
@@ -1607,6 +1831,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['phi']!.id,
     awayTeamId: dbTeams['hou']!.id,
+    kickoffAt: new Date('2026-12-25T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -1614,6 +1839,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['chi']!.id,
     awayTeamId: dbTeams['gb']!.id,
+    kickoffAt: new Date('2026-12-25T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1621,6 +1847,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['den']!.id,
     awayTeamId: dbTeams['buf']!.id,
+    kickoffAt: new Date('2026-12-25T21:30:00.000Z'),
   },
   {
     id: 'id',
@@ -1628,6 +1855,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['sea']!.id,
     awayTeamId: dbTeams['lar']!.id,
+    kickoffAt: new Date('2026-12-26T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -1635,6 +1863,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['bal']!.id,
     awayTeamId: dbTeams['cle']!.id,
+    kickoffAt: new Date('2026-12-27T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1642,6 +1871,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['mia']!.id,
     awayTeamId: dbTeams['lac']!.id,
+    kickoffAt: new Date('2026-12-27T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1649,6 +1879,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['no']!.id,
     awayTeamId: dbTeams['ari']!.id,
+    kickoffAt: new Date('2026-12-27T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1656,6 +1887,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['nyj']!.id,
     awayTeamId: dbTeams['ne']!.id,
+    kickoffAt: new Date('2026-12-27T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1663,6 +1895,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['lv']!.id,
     awayTeamId: dbTeams['ten']!.id,
+    kickoffAt: new Date('2026-12-27T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -1670,6 +1903,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['kc']!.id,
     awayTeamId: dbTeams['sf']!.id,
+    kickoffAt: new Date('2026-12-27T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1677,6 +1911,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['dal']!.id,
     awayTeamId: dbTeams['jax']!.id,
+    kickoffAt: new Date('2026-12-28T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -1684,6 +1919,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['det']!.id,
     awayTeamId: dbTeams['nyg']!.id,
+    kickoffAt: new Date('2026-12-29T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -1691,6 +1927,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['atl']!.id,
     awayTeamId: dbTeams['tb']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1698,6 +1935,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['ind']!.id,
     awayTeamId: dbTeams['cin']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1705,6 +1943,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['min']!.id,
     awayTeamId: dbTeams['wsh']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1712,6 +1951,7 @@ const refGames: Array<NewRefGame> = [
     week: 16,
     homeTeamId: dbTeams['pit']!.id,
     awayTeamId: dbTeams['car']!.id,
+    kickoffAt: null,
   },
 
   // Week 17
@@ -1721,6 +1961,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['cin']!.id,
     awayTeamId: dbTeams['bal']!.id,
+    kickoffAt: new Date('2027-01-01T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -1728,6 +1969,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['atl']!.id,
     awayTeamId: dbTeams['no']!.id,
+    kickoffAt: new Date('2027-01-03T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1735,6 +1977,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['car']!.id,
     awayTeamId: dbTeams['sea']!.id,
+    kickoffAt: new Date('2027-01-03T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1742,6 +1985,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['cle']!.id,
     awayTeamId: dbTeams['ind']!.id,
+    kickoffAt: new Date('2027-01-03T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1749,6 +1993,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['dal']!.id,
     awayTeamId: dbTeams['nyg']!.id,
+    kickoffAt: new Date('2027-01-03T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1756,6 +2001,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['mia']!.id,
     awayTeamId: dbTeams['buf']!.id,
+    kickoffAt: new Date('2027-01-03T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1763,6 +2009,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['nyj']!.id,
     awayTeamId: dbTeams['min']!.id,
+    kickoffAt: new Date('2027-01-03T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1770,6 +2017,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['ten']!.id,
     awayTeamId: dbTeams['pit']!.id,
+    kickoffAt: new Date('2027-01-03T18:00:00.000Z'),
   },
   {
     id: 'id',
@@ -1777,6 +2025,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['ari']!.id,
     awayTeamId: dbTeams['lv']!.id,
+    kickoffAt: new Date('2027-01-03T21:05:00.000Z'),
   },
   {
     id: 'id',
@@ -1784,6 +2033,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['chi']!.id,
     awayTeamId: dbTeams['det']!.id,
+    kickoffAt: new Date('2027-01-03T21:25:00.000Z'),
   },
   {
     id: 'id',
@@ -1791,6 +2041,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['sf']!.id,
     awayTeamId: dbTeams['phi']!.id,
+    kickoffAt: new Date('2027-01-04T01:20:00.000Z'),
   },
   {
     id: 'id',
@@ -1798,6 +2049,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['gb']!.id,
     awayTeamId: dbTeams['hou']!.id,
+    kickoffAt: new Date('2027-01-05T01:15:00.000Z'),
   },
   {
     id: 'id',
@@ -1805,6 +2057,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['jax']!.id,
     awayTeamId: dbTeams['wsh']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1812,6 +2065,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['lac']!.id,
     awayTeamId: dbTeams['kc']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1819,6 +2073,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['ne']!.id,
     awayTeamId: dbTeams['den']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1826,6 +2081,7 @@ const refGames: Array<NewRefGame> = [
     week: 17,
     homeTeamId: dbTeams['tb']!.id,
     awayTeamId: dbTeams['lar']!.id,
+    kickoffAt: null,
   },
 
   // Week 18
@@ -1835,6 +2091,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['ari']!.id,
     awayTeamId: dbTeams['sf']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1842,6 +2099,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['bal']!.id,
     awayTeamId: dbTeams['pit']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1849,6 +2107,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['buf']!.id,
     awayTeamId: dbTeams['nyj']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1856,6 +2115,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['car']!.id,
     awayTeamId: dbTeams['atl']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1863,6 +2123,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['cin']!.id,
     awayTeamId: dbTeams['cle']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1870,6 +2131,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['den']!.id,
     awayTeamId: dbTeams['lac']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1877,6 +2139,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['gb']!.id,
     awayTeamId: dbTeams['det']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1884,6 +2147,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['hou']!.id,
     awayTeamId: dbTeams['ten']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1891,6 +2155,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['ind']!.id,
     awayTeamId: dbTeams['jax']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1898,6 +2163,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['kc']!.id,
     awayTeamId: dbTeams['lv']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1905,6 +2171,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['lar']!.id,
     awayTeamId: dbTeams['sea']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1912,6 +2179,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['min']!.id,
     awayTeamId: dbTeams['chi']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1919,6 +2187,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['ne']!.id,
     awayTeamId: dbTeams['mia']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1926,6 +2195,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['no']!.id,
     awayTeamId: dbTeams['tb']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1933,6 +2203,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['nyg']!.id,
     awayTeamId: dbTeams['phi']!.id,
+    kickoffAt: null,
   },
   {
     id: 'id',
@@ -1940,6 +2211,7 @@ const refGames: Array<NewRefGame> = [
     week: 18,
     homeTeamId: dbTeams['wsh']!.id,
     awayTeamId: dbTeams['dal']!.id,
+    kickoffAt: null,
   },
 ]
 

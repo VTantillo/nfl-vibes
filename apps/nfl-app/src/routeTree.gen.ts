@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PicksRouteImport } from './routes/picks'
 import { Route as JoinTokenRouteImport } from './routes/join/$token'
 import { Route as PrototypeAdminEditorRouteImport } from './routes/prototype/admin-editor'
 import { Route as PrototypeBracketCompareRouteImport } from './routes/prototype/bracket-compare'
@@ -21,6 +22,11 @@ import { Route as PrototypeWeeklyScreensRouteImport } from './routes/prototype/w
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PicksRoute = PicksRouteImport.update({
+  id: '/picks',
+  path: '/picks',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JoinTokenRoute = JoinTokenRouteImport.update({
@@ -62,6 +68,7 @@ const PrototypeWeeklyScreensRoute = PrototypeWeeklyScreensRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/picks': typeof PicksRoute
   '/join/$token': typeof JoinTokenRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
   '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
@@ -72,6 +79,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/picks': typeof PicksRoute
   '/join/$token': typeof JoinTokenRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
   '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
@@ -83,6 +91,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/picks': typeof PicksRoute
   '/join/$token': typeof JoinTokenRoute
   '/prototype/admin-editor': typeof PrototypeAdminEditorRoute
   '/prototype/bracket-compare': typeof PrototypeBracketCompareRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/picks'
     | '/join/$token'
     | '/prototype/admin-editor'
     | '/prototype/bracket-compare'
@@ -105,6 +115,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/picks'
     | '/join/$token'
     | '/prototype/admin-editor'
     | '/prototype/bracket-compare'
@@ -115,6 +126,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/picks'
     | '/join/$token'
     | '/prototype/admin-editor'
     | '/prototype/bracket-compare'
@@ -126,6 +138,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PicksRoute: typeof PicksRoute
   JoinTokenRoute: typeof JoinTokenRoute
   PrototypeAdminEditorRoute: typeof PrototypeAdminEditorRoute
   PrototypeBracketCompareRoute: typeof PrototypeBracketCompareRoute
@@ -142,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/picks': {
+      id: '/picks'
+      path: '/picks'
+      fullPath: '/picks'
+      preLoaderRoute: typeof PicksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/join/$token': {
@@ -198,6 +218,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PicksRoute: PicksRoute,
   JoinTokenRoute: JoinTokenRoute,
   PrototypeAdminEditorRoute: PrototypeAdminEditorRoute,
   PrototypeBracketCompareRoute: PrototypeBracketCompareRoute,

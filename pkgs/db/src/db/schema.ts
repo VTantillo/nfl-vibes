@@ -45,6 +45,7 @@ export const dbRefGame = sqliteTable('ref_game', {
   id: text('id').primaryKey().notNull(),
   season: integer('season').notNull(),
   week: integer('week'),
+  kickoffAt: integer('kickoff_at', { mode: 'timestamp' }),
   homeTeamId: text('home_team_id').references(() => dbRefTeam.id, {
     onDelete: 'cascade',
   }),
@@ -117,6 +118,9 @@ export const dbLeague = sqliteTable('league', {
       onDelete: 'restrict',
     })
     .notNull(),
+  currentSeason: integer('current_season'),
+  currentWeek: integer('current_week'),
+  locksAt: integer('locks_at', { mode: 'timestamp' }),
 })
 export type League = typeof dbLeague.$inferSelect
 export type NewLeague = typeof dbLeague.$inferInsert

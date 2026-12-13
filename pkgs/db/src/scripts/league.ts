@@ -37,6 +37,9 @@ export const dbOurLeague: NewLeague = {
   id: LAUNCH_LEAGUE_ID,
   name: "We goonin' now bois",
   createdBy: dbLaunchUsers.vic.id,
+  currentSeason: 2026,
+  currentWeek: 14,
+  locksAt: new Date('2026-12-10T18:00:00.000Z'),
 }
 
 const getDbPlayerId = (slug: LaunchUserSlug) => `${dbOurLeague.id}:${dbLaunchUsers[slug].id}`
