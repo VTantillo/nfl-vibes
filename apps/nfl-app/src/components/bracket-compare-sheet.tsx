@@ -7,7 +7,7 @@ import {
   DrawerTitle,
   type DrawerController,
 } from '@ui-sdk/react/drawer'
-import { ArrowRight, Check, History, X } from 'lucide-react'
+import { ArrowRight, Check, History, Pencil, X } from 'lucide-react'
 
 import type {
   BracketPickOutcomeKind,
@@ -17,18 +17,8 @@ import type {
   BracketTeamSlot,
   PickRevisionEntry,
 } from '@/lib/bracket'
+import { formatPickHistoryTimestamp } from '@/lib/pick-history'
 import { cn } from '@/lib/utils'
-
-const revisionTimeFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  hour: 'numeric',
-  minute: '2-digit',
-})
-
-function formatRevisionTime(epochSec: number): string {
-  return revisionTimeFormatter.format(new Date(epochSec * 1000))
-}
 
 function GradeGlyph({
   outcomeKind,
@@ -67,23 +57,30 @@ function GradeGlyph({
   return null
 }
 
-function RevisionBadge({ label }: { label: PickRevisionEntry['label'] }) {
+function RevisionBadge({
+  label,
+  isAdministratorAction,
+}: {
+  label: PickRevisionEntry['label']
+  isAdministratorAction: boolean
+}) {
   const tone =
     label === 'Current'
       ? 'border-emerald-600/40 bg-emerald-600/10 text-emerald-800 dark:text-emerald-300'
       : label === 'Matchup changed'
         ? 'border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-300'
         : label === 'Administrator replaced'
-          ? 'border-violet-500/50 bg-violet-500/10 text-violet-800 dark:text-violet-300'
+          ? 'border-foreground/30 bg-muted text-foreground'
           : 'border-border bg-muted/60 text-muted-foreground'
 
   return (
     <span
       className={cn(
-        'border px-1.5 py-px font-mono text-[9px] font-semibold tracking-wider uppercase',
+        'inline-flex items-center gap-1 border px-1.5 py-px font-mono text-[9px] font-semibold tracking-wider uppercase',
         tone,
       )}
     >
+      {isAdministratorAction && <Pencil className="size-2.5 shrink-0" aria-hidden="true" />}
       {label}
     </span>
   )
@@ -140,11 +137,14 @@ function PickRevisionTimeline({
                   {rev.replacedByTeamId}
                 </span>
               )}
-              <RevisionBadge label={rev.label} />
+              <RevisionBadge label={rev.label} isAdministratorAction={rev.isAdministratorAction} />
             </div>
             <span className="text-muted-foreground font-mono text-[10px] tabular-nums">
-              {formatRevisionTime(rev.invalidatedAt ?? rev.createdAt)}
+              {formatPickHistoryTimestamp(rev.invalidatedAt ?? rev.createdAt)}
             </span>
+            {rev.friendlyReason && (
+              <p className="text-muted-foreground basis-full text-[11px]">{rev.friendlyReason}</p>
+            )}
           </li>
         )
       })}
