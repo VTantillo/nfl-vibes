@@ -23,6 +23,7 @@ import {
   type PostseasonGameRowInput,
 } from './bracket-engine'
 import { loadLeagueSession } from './league-session'
+import { loadLeaguePostseasonPickHistory, type PickRevisionEntry } from './pick-history'
 import { createUlid, errorMatches, MAX_BUSY_RETRIES } from './pick-write-utils'
 import {
   computeProjectedStandings,
@@ -53,6 +54,19 @@ export type {
   BracketSlotGrade,
   BracketSlotKey,
   BracketTeamSlot,
+  PickRevisionEntry,
+}
+
+function resolveOpponentPlayer(
+  players: ReadonlyArray<BracketPlayer>,
+  targetPlayerId: string,
+  requestedOpponentId: string | undefined,
+): BracketPlayer | null {
+  if (requestedOpponentId && requestedOpponentId !== targetPlayerId) {
+    const matched = players.find((p) => p.id === requestedOpponentId)
+    if (matched) return matched
+  }
+  return players.find((p) => p.id !== targetPlayerId) ?? null
 }
 
 function makeInitials(displayName: string): string {
@@ -88,8 +102,61 @@ export type BracketSlotRepickNotice = {
   previousTeamId: string
 }
 
+export type BracketSlotDuelRelation = 'agree' | 'disagree' | 'incomplete'
+
+export type BracketSlotOpponentView = {
+  playerId: string
+  displayName: string
+  currentPick: BracketCurrentPick | null
+  outcomeKind: BracketPickOutcomeKind
+  grade: BracketSlotGrade
+  needsRepick: BracketSlotRepickNotice | null
+  relation: BracketSlotDuelRelation
+  pickHistory: Array<PickRevisionEntry>
+}
+
+export type BracketSlotTeamCount = {
+  teamId: string
+  count: number
+  playerIds: Array<string>
+  isPlurality: boolean
+  includesViewer: boolean
+}
+
+export type BracketMeVsFieldStatus = 'with_field' | 'against_field' | 'tied_lead' | 'unpicked'
+
+export type BracketSlotLeaguePlayerPick = {
+  playerId: string
+  displayName: string
+  initials: string
+  isCurrentUser: boolean
+  currentPick: BracketCurrentPick | null
+  outcomeKind: BracketPickOutcomeKind
+  grade: BracketSlotGrade
+  needsRepick: BracketSlotRepickNotice | null
+  pickHistory: Array<PickRevisionEntry>
+}
+
+export type BracketSlotLeagueBreakdown = {
+  teamCounts: Array<BracketSlotTeamCount>
+  pluralityTeamIds: Array<string>
+  hasPluralityTie: boolean
+  pickedPlayerCount: number
+  unpickedCount: number
+  unpickedPlayerIds: Array<string>
+  meVsField: {
+    status: BracketMeVsFieldStatus
+    sameAsViewerCount: number
+    differentFromViewerCount: number
+  }
+  playerPicks: Array<BracketSlotLeaguePlayerPick>
+}
+
 export type BracketSlotView = BracketSlot & {
   needsRepick: BracketSlotRepickNotice | null
+  pickHistory: Array<PickRevisionEntry>
+  duelOpponent: BracketSlotOpponentView | null
+  leagueBreakdown: BracketSlotLeagueBreakdown
 }
 
 export type ProjectedBracketResult =
@@ -105,7 +172,11 @@ export type ProjectedBracketResult =
         isOwner: boolean
       }
       players: Array<BracketPlayer>
+      viewerPlayer: BracketPlayer
       targetPlayer: BracketPlayer
+      opponentPlayer: BracketPlayer | null
+      duelDisagreementCount: number
+      duelAgreementCount: number
       bracketLockAt: number | null
       isBracketLocked: boolean
       isBracketEditable: boolean
@@ -122,6 +193,7 @@ export type LoadProjectedBracketInput = {
   leagueId?: string
   authCookie: string | undefined
   playerId?: string
+  opponentId?: string
   now?: Date
 }
 
@@ -325,7 +397,10 @@ export async function loadProjectedBracket(
       repickCount: 0,
       postseasonRecord: summarizeBracketRecord([]),
     }))
+    const emptyViewer =
+      emptyPlayers.find((p) => p.id === currentUserPlayerBase.id) ?? emptyPlayers[0]!
     const emptyTarget = emptyPlayers.find((p) => p.id === targetPlayerBase.id) ?? emptyPlayers[0]!
+    const emptyOpponent = resolveOpponentPlayer(emptyPlayers, emptyTarget.id, input.opponentId)
     return {
       status: 'ready',
       leagueId: session.leagueId,
@@ -333,7 +408,11 @@ export async function loadProjectedBracket(
       season: null,
       currentUser: session.currentUser,
       players: emptyPlayers,
+      viewerPlayer: emptyViewer,
       targetPlayer: emptyTarget,
+      opponentPlayer: emptyOpponent,
+      duelDisagreementCount: 0,
+      duelAgreementCount: 0,
       bracketLockAt,
       isBracketLocked: editability.isLocked,
       isBracketEditable: editability.isEditable,
@@ -347,20 +426,22 @@ export async function loadProjectedBracket(
     }
   }
 
-  const [regularPickRows, leaguePostseasonPickRows, leagueInvalidationRows] = await Promise.all([
-    getPlayerSeasonCurrentPicks.run(db, {
-      player_id: targetPlayerBase.id,
-      season,
-    }),
-    getLeaguePostseasonCurrentPicks.run(db, {
-      league_id: session.leagueId,
-      season,
-    }),
-    getLeaguePostseasonInvalidations.run(db, {
-      league_id: session.leagueId,
-      season,
-    }),
-  ])
+  const [regularPickRows, leaguePostseasonPickRows, leagueInvalidationRows, pickHistoryByPlayer] =
+    await Promise.all([
+      getPlayerSeasonCurrentPicks.run(db, {
+        player_id: targetPlayerBase.id,
+        season,
+      }),
+      getLeaguePostseasonCurrentPicks.run(db, {
+        league_id: session.leagueId,
+        season,
+      }),
+      getLeaguePostseasonInvalidations.run(db, {
+        league_id: session.leagueId,
+        season,
+      }),
+      loadLeaguePostseasonPickHistory(db, session.leagueId, season),
+    ])
 
   const regularPicks = new Map<string, string>()
   for (const row of regularPickRows) {
@@ -429,7 +510,9 @@ export async function loadProjectedBracket(
     }
   })
 
+  const viewerPlayer = players.find((p) => p.id === currentUserPlayerBase.id) ?? players[0]!
   const targetPlayer = players.find((p) => p.id === targetPlayerBase.id) ?? players[0]!
+  const opponentPlayer = resolveOpponentPlayer(players, targetPlayer.id, input.opponentId)
   const leagueRepickAlarms: Array<LeagueRepickAlarm> = editability.isLocked
     ? []
     : players
@@ -481,6 +564,21 @@ export async function loadProjectedBracket(
       }
     }
   }
+  const teamMetaById = new Map(teams.map((t) => [t.teamId, t]))
+  const ensureTeamInCatalog = (teamId: string) => {
+    if (playoffTeamsById[teamId]) return
+    const teamMeta = teamMetaById.get(teamId)
+    if (!teamMeta) return
+    playoffTeamsById[teamMeta.teamId] = {
+      teamId: teamMeta.teamId,
+      shortName: teamMeta.shortName,
+      fullName: teamMeta.fullName,
+      conference: teamMeta.conference,
+      seed: 0,
+      isDivisionWinner: false,
+    }
+  }
+
   for (const slot of derived.slots) {
     if (slot.awayTeam && !playoffTeamsById[slot.awayTeam.teamId]) {
       playoffTeamsById[slot.awayTeam.teamId] = slot.awayTeam
@@ -488,31 +586,168 @@ export async function loadProjectedBracket(
     if (slot.homeTeam && !playoffTeamsById[slot.homeTeam.teamId]) {
       playoffTeamsById[slot.homeTeam.teamId] = slot.homeTeam
     }
-    if (slot.currentPick && !playoffTeamsById[slot.currentPick.teamId]) {
-      const teamMeta = teams.find((t) => t.teamId === slot.currentPick!.teamId)
-      if (teamMeta) {
-        playoffTeamsById[teamMeta.teamId] = {
-          teamId: teamMeta.teamId,
-          shortName: teamMeta.shortName,
-          fullName: teamMeta.fullName,
-          conference: teamMeta.conference,
-          seed: 0,
-          isDivisionWinner: false,
-        }
+    if (slot.currentPick) {
+      ensureTeamInCatalog(slot.currentPick.teamId)
+    }
+  }
+  for (const row of leaguePostseasonPickRows) {
+    ensureTeamInCatalog(row.team_id)
+  }
+  for (const byGame of pickHistoryByPlayer.values()) {
+    for (const entries of byGame.values()) {
+      for (const entry of entries) {
+        ensureTeamInCatalog(entry.teamId)
       }
     }
   }
 
   let pickedCount = 0
+  let duelDisagreementCount = 0
+  let duelAgreementCount = 0
+
   const slots: Array<BracketSlotView> = derived.slots.map((slot) => {
+    const needsRepick =
+      slot.currentPick !== null
+        ? null
+        : editability.isLocked
+          ? null
+          : (latestInvalidationByGameId.get(slot.gameId) ?? null)
+
     if (slot.currentPick !== null) {
       pickedCount++
-      return { ...slot, needsRepick: null }
     }
-    const notice = editability.isLocked
-      ? null
-      : (latestInvalidationByGameId.get(slot.gameId) ?? null)
-    return { ...slot, needsRepick: notice }
+
+    const pickHistory = pickHistoryByPlayer.get(targetPlayer.id)?.get(slot.gameId) ?? []
+
+    const teamPlayerIds = new Map<string, Array<string>>()
+    const unpickedPlayerIds: Array<string> = []
+    const playerPicks: Array<BracketSlotLeaguePlayerPick> = []
+    let pickedPlayerCount = 0
+
+    for (const p of players) {
+      const pPick = postseasonPicksByPlayer.get(p.id)?.get(slot.gameId) ?? null
+      const pOutcome = deriveBracketSlotOutcome({
+        currentPick: pPick,
+        result: slot.result,
+        isBracketLocked: editability.isLocked,
+      })
+      const pNeedsRepick =
+        pPick !== null || editability.isLocked
+          ? null
+          : (invalidationsByPlayer.get(p.id)?.get(slot.gameId) ?? null)
+      const pHistory = pickHistoryByPlayer.get(p.id)?.get(slot.gameId) ?? []
+
+      playerPicks.push({
+        playerId: p.id,
+        displayName: p.displayName,
+        initials: p.initials,
+        isCurrentUser: p.isCurrentUser,
+        currentPick: pPick,
+        outcomeKind: pOutcome.outcomeKind,
+        grade: pOutcome.grade,
+        needsRepick: pNeedsRepick,
+        pickHistory: pHistory,
+      })
+
+      if (pPick) {
+        pickedPlayerCount++
+        let bucket = teamPlayerIds.get(pPick.teamId)
+        if (!bucket) {
+          bucket = []
+          teamPlayerIds.set(pPick.teamId, bucket)
+        }
+        bucket.push(p.id)
+      } else {
+        unpickedPlayerIds.push(p.id)
+      }
+    }
+
+    let duelOpponent: BracketSlotOpponentView | null = null
+    if (opponentPlayer) {
+      const oppEntry = playerPicks.find((entry) => entry.playerId === opponentPlayer.id)
+      if (oppEntry) {
+        let relation: BracketSlotDuelRelation = 'incomplete'
+        if (slot.currentPick !== null && oppEntry.currentPick !== null) {
+          if (slot.currentPick.teamId === oppEntry.currentPick.teamId) {
+            relation = 'agree'
+            duelAgreementCount++
+          } else {
+            relation = 'disagree'
+            duelDisagreementCount++
+          }
+        }
+        duelOpponent = {
+          playerId: oppEntry.playerId,
+          displayName: oppEntry.displayName,
+          currentPick: oppEntry.currentPick,
+          outcomeKind: oppEntry.outcomeKind,
+          grade: oppEntry.grade,
+          needsRepick: oppEntry.needsRepick,
+          relation,
+          pickHistory: oppEntry.pickHistory,
+        }
+      }
+    }
+
+    const sortedTeamEntries = [...teamPlayerIds.entries()].sort((a, b) => {
+      if (b[1].length !== a[1].length) return b[1].length - a[1].length
+      return a[0].localeCompare(b[0])
+    })
+    const maxCount = sortedTeamEntries[0]?.[1].length ?? 0
+    const pluralityTeamIds =
+      maxCount > 0
+        ? sortedTeamEntries.filter(([, ids]) => ids.length === maxCount).map(([teamId]) => teamId)
+        : []
+    const hasPluralityTie = pluralityTeamIds.length > 1
+    const viewerTeamId = slot.currentPick?.teamId ?? null
+
+    const teamCounts: Array<BracketSlotTeamCount> = sortedTeamEntries.map(([teamId, ids]) => ({
+      teamId,
+      count: ids.length,
+      playerIds: ids,
+      isPlurality: maxCount > 0 && ids.length === maxCount,
+      includesViewer: viewerTeamId === teamId,
+    }))
+
+    let meVsField: BracketSlotLeagueBreakdown['meVsField']
+    if (viewerTeamId === null) {
+      meVsField = {
+        status: 'unpicked',
+        sameAsViewerCount: 0,
+        differentFromViewerCount: pickedPlayerCount,
+      }
+    } else {
+      const myCount = teamPlayerIds.get(viewerTeamId)?.length ?? 0
+      const sameAsViewerCount = Math.max(0, myCount - 1)
+      const differentFromViewerCount = Math.max(0, pickedPlayerCount - myCount)
+      const status: BracketMeVsFieldStatus = pluralityTeamIds.includes(viewerTeamId)
+        ? hasPluralityTie
+          ? 'tied_lead'
+          : 'with_field'
+        : 'against_field'
+      meVsField = {
+        status,
+        sameAsViewerCount,
+        differentFromViewerCount,
+      }
+    }
+
+    return {
+      ...slot,
+      needsRepick,
+      pickHistory,
+      duelOpponent,
+      leagueBreakdown: {
+        teamCounts,
+        pluralityTeamIds,
+        hasPluralityTie,
+        pickedPlayerCount,
+        unpickedCount: unpickedPlayerIds.length,
+        unpickedPlayerIds,
+        meVsField,
+        playerPicks,
+      },
+    }
   })
 
   return {
@@ -522,7 +757,11 @@ export async function loadProjectedBracket(
     season,
     currentUser: session.currentUser,
     players,
+    viewerPlayer,
     targetPlayer,
+    opponentPlayer,
+    duelDisagreementCount,
+    duelAgreementCount,
     bracketLockAt,
     isBracketLocked: editability.isLocked,
     isBracketEditable: editability.isEditable,
