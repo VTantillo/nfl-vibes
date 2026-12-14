@@ -15,6 +15,12 @@ import {
   type BracketTeamCatalogEntry,
   type PostseasonGameRowInput,
 } from './bracket-engine'
+import {
+  applyGameResultsInTx,
+  GameResultConflictError,
+  GameResultValidationError,
+  type GameResultWriteInput,
+} from './game-results'
 import { sha256Hex } from './invite-token'
 import type { PickOutcomeKind, RecordTotals } from './leaderboard'
 import { createOperationTimestampAllocator, isAdministratorReplacementReason } from './pick-history'
@@ -170,6 +176,13 @@ export type CommitAdminStagedPicksInput = {
   now?: Date
 }
 
+export type CommitAdminStagedChangesInput = {
+  authCookie: string | undefined
+  pickWrites?: ReadonlyArray<AdminStagedPickWrite>
+  resultWrites?: ReadonlyArray<GameResultWriteInput>
+  now?: Date
+}
+
 export type CommitAdminStagedPicksResult =
   | { status: 'unauthorized' }
   | { status: 'invalid'; message: string }
@@ -180,6 +193,9 @@ export type CommitAdminStagedPicksResult =
       insertedCount: number
       replacedCount: number
       cascadedCount: number
+      resultInsertedCount: number
+      resultUpdatedCount: number
+      advancedGameIds: Array<string>
     }
 
 const POSTSEASON_ROUND_ORDER: Record<BracketRound, number> = {
@@ -811,27 +827,45 @@ export async function commitAdminStagedPicks(
   db: Client,
   input: CommitAdminStagedPicksInput,
 ): Promise<CommitAdminStagedPicksResult> {
+  return commitAdminStagedChanges(db, {
+    authCookie: input.authCookie,
+    pickWrites: input.writes,
+    resultWrites: [],
+    now: input.now,
+  })
+}
+
+export async function commitAdminStagedChanges(
+  db: Client,
+  input: CommitAdminStagedChangesInput,
+): Promise<CommitAdminStagedPicksResult> {
   const session = await loadAdminSession(db, input.authCookie)
   if (session.status === 'unauthorized') {
     return { status: 'unauthorized' }
   }
 
+  const pickWrites = input.pickWrites ?? []
+  const resultWrites = input.resultWrites ?? []
+
   const now = input.now ?? new Date()
   const baseSavedAt = Math.floor(now.getTime() / 1000)
 
-  if (input.writes.length === 0) {
+  if (pickWrites.length === 0 && resultWrites.length === 0) {
     return {
       status: 'committed',
       committedAt: baseSavedAt,
       insertedCount: 0,
       replacedCount: 0,
       cascadedCount: 0,
+      resultInsertedCount: 0,
+      resultUpdatedCount: 0,
+      advancedGameIds: [],
     }
   }
 
   const seenCellKeys = new Set<string>()
   const leagueIdsNeeded = new Set<string>()
-  for (const write of input.writes) {
+  for (const write of pickWrites) {
     if (!write.teamId || write.teamId.trim().length === 0) {
       return {
         status: 'invalid',
@@ -849,7 +883,7 @@ export async function commitAdminStagedPicks(
     leagueIdsNeeded.add(write.leagueId)
   }
 
-  const [leagueRows, regularRows, postseasonRows, teamRows] = await Promise.all([
+  const [leagueRows, initialRegularRows, initialPostseasonRows, teamRows] = await Promise.all([
     getAllLeagues.run(db),
     getSeasonGamesWithResults.run(db),
     getPostseasonGames.run(db),
@@ -864,7 +898,10 @@ export async function commitAdminStagedPicks(
   }
 
   const season =
-    regularRows[0]?.season ?? postseasonRows[0]?.season ?? leagueRows[0]?.current_season ?? null
+    initialRegularRows[0]?.season ??
+    initialPostseasonRows[0]?.season ??
+    leagueRows[0]?.current_season ??
+    null
   if (season === null) {
     return { status: 'invalid', message: 'No Season schedule is loaded.' }
   }
@@ -881,49 +918,16 @@ export async function commitAdminStagedPicks(
     string,
     { awayTeamId: string | null; homeTeamId: string | null }
   >()
-  const regularProjectionGames: Array<ProjectionGameInput> = []
-  for (const row of regularRows) {
+  for (const row of initialRegularRows) {
     if (row.week !== null) {
       regularGameById.set(row.game_id, {
         awayTeamId: row.away_team_id,
         homeTeamId: row.home_team_id,
       })
-      if (row.week >= 1 && row.week <= 18 && row.away_team_id && row.home_team_id) {
-        regularProjectionGames.push({
-          gameId: row.game_id,
-          week: row.week,
-          awayTeamId: row.away_team_id,
-          homeTeamId: row.home_team_id,
-          result:
-            row.result_status === null
-              ? null
-              : {
-                  status: row.result_status === 'tie' ? 'tie' : 'final',
-                  winningTeamId: row.winning_team_id,
-                  homeScore: row.home_score ?? 0,
-                  awayScore: row.away_score ?? 0,
-                },
-        })
-      }
     }
   }
 
-  const postseasonInputs: Array<PostseasonGameRowInput> = postseasonRows.map((row) => ({
-    gameId: row.game_id,
-    kickoffAt: row.kickoff_at,
-    actualAwayTeamId: row.away_team_id,
-    actualHomeTeamId: row.home_team_id,
-    result:
-      row.result_status === null
-        ? null
-        : {
-            status: row.result_status === 'tie' ? 'tie' : 'final',
-            winningTeamId: row.winning_team_id,
-            homeScore: row.home_score ?? 0,
-            awayScore: row.away_score ?? 0,
-          },
-  }))
-  const postseasonGameIds = new Set(postseasonRows.map((r) => r.game_id))
+  const postseasonGameIds = new Set(initialPostseasonRows.map((r) => r.game_id))
   const slotDefsByGameId = new Map(getPostseasonSlotDefinitions(season).map((s) => [s.gameId, s]))
 
   const projectionTeams: Array<ProjectionTeamInput> = teamRows.map((row) => ({
@@ -940,11 +944,6 @@ export async function commitAdminStagedPicks(
     fullName: t.fullName,
     conference: t.conference,
   }))
-  const actualProjected = computeProjectedStandings({
-    teams: projectionTeams,
-    games: regularProjectionGames,
-    currentPicks: new Map(),
-  })
 
   type ValidatedWrite = {
     leagueId: string
@@ -960,8 +959,9 @@ export async function commitAdminStagedPicks(
     string,
     { leagueId: string; regular: Array<ValidatedWrite>; postseason: Array<ValidatedWrite> }
   >()
+  const skipCascadeGameIdsByPlayer = new Map<string, Set<string>>()
 
-  for (const write of input.writes) {
+  for (const write of pickWrites) {
     const teamId = write.teamId!
     const playerSet = playersByLeagueId.get(write.leagueId)
     if (!playerSet || !playerSet.has(write.playerId)) {
@@ -1007,6 +1007,12 @@ export async function commitAdminStagedPicks(
         isPostseason: true,
         roundOrder: def ? POSTSEASON_ROUND_ORDER[def.round] : 99,
       })
+      let skipSet = skipCascadeGameIdsByPlayer.get(write.playerId)
+      if (!skipSet) {
+        skipSet = new Set()
+        skipCascadeGameIdsByPlayer.set(write.playerId, skipSet)
+      }
+      skipSet.add(write.gameId)
     } else {
       bucket.regular.push({
         leagueId: write.leagueId,
@@ -1029,112 +1035,98 @@ export async function commitAdminStagedPicks(
       let insertedCount = 0
       let replacedCount = 0
       let cascadedCount = 0
+      let resultInsertedCount = 0
+      let resultUpdatedCount = 0
+      let advancedGameIds: Array<string> = []
 
-      for (const [playerId, bucket] of writesByPlayer) {
-        const league = leagueById.get(bucket.leagueId)!
-        const regularPickRows = await getPlayerSeasonCurrentPicks.run(tx, {
-          player_id: playerId,
-          season,
+      if (resultWrites.length > 0) {
+        const resultRes = await applyGameResultsInTx(tx, {
+          writes: resultWrites,
+          now,
+          allocTs,
+          skipCascadeGameIdsByPlayer,
         })
-        const beforeRegularByGameId = new Map(
-          regularPickRows.map((r) => [r.game_id, { pickId: r.pick_id, teamId: r.team_id }]),
-        )
-        const beforeRegularTeamMap = new Map<string, string>()
-        for (const row of regularPickRows) {
-          beforeRegularTeamMap.set(row.game_id, row.team_id)
-        }
-        const afterRegularTeamMap = new Map(beforeRegularTeamMap)
+        resultInsertedCount = resultRes.insertedCount
+        resultUpdatedCount = resultRes.updatedCount
+        cascadedCount += resultRes.cascadedCount
+        advancedGameIds = resultRes.advancedGameIds
+      }
 
-        const stagedPostseasonGameIds = new Set(bucket.postseason.map((w) => w.gameId))
-        let playerRegularChanged = false
+      if (writesByPlayer.size > 0) {
+        const [regularRows, postseasonRows] =
+          resultWrites.length > 0
+            ? await Promise.all([getSeasonGamesWithResults.run(tx), getPostseasonGames.run(tx)])
+            : [initialRegularRows, initialPostseasonRows]
 
-        for (const write of bucket.regular) {
-          const existing = beforeRegularByGameId.get(write.gameId) ?? null
-          const opTs = allocTs(
-            playerId,
-            write.expectedCurrentPickId !== null ? 'admin_replace' : 'initial',
-          )
-
-          const writeRes = await writePickRevisionInTx(tx, {
-            playerId,
-            gameId: write.gameId,
-            teamId: write.teamId,
-            expectedCurrentPickId: write.expectedCurrentPickId,
-            existingCurrentPick: existing,
-            replacementReason: 'administrator_changed_pick',
-            savedAt: opTs,
-            ulidTimestampMs: opTs * 1000,
-            conflictLabel: write.gameId,
-          })
-
-          if (writeRes.action === 'noop') continue
-
-          afterRegularTeamMap.set(write.gameId, write.teamId)
-          playerRegularChanged = true
-          if (writeRes.action === 'replaced') replacedCount++
-          else insertedCount++
-        }
-
-        if (playerRegularChanged) {
-          const cascadeRes = await cascadePostseasonPicksAfterRegularSeasonSave(tx, {
-            playerId,
-            season,
-            persistedBracketLockAt: league.bracket_locks_at,
-            beforeRegularPicks: beforeRegularTeamMap,
-            afterRegularPicks: afterRegularTeamMap,
-            savedAt: baseSavedAt,
-            now,
-            explicitCascadeAt: allocTs(playerId, 'matchup_cascade'),
-            skipGameIds: stagedPostseasonGameIds,
-          })
-          cascadedCount += cascadeRes.invalidatedGameIds.length
+        const regularProjectionGames: Array<ProjectionGameInput> = []
+        for (const row of regularRows) {
+          if (
+            row.week !== null &&
+            row.week >= 1 &&
+            row.week <= 18 &&
+            row.away_team_id &&
+            row.home_team_id
+          ) {
+            regularProjectionGames.push({
+              gameId: row.game_id,
+              week: row.week,
+              awayTeamId: row.away_team_id,
+              homeTeamId: row.home_team_id,
+              result:
+                row.result_status === null
+                  ? null
+                  : {
+                      status: row.result_status === 'tie' ? 'tie' : 'final',
+                      winningTeamId: row.winning_team_id,
+                      homeScore: row.home_score ?? 0,
+                      awayScore: row.away_score ?? 0,
+                    },
+            })
+          }
         }
 
-        if (bucket.postseason.length > 0) {
-          const sortedPostseason = bucket.postseason.toSorted(
-            (a, b) => a.roundOrder - b.roundOrder || a.gameId.localeCompare(b.gameId),
-          )
-          const postseasonPickRows = await getPlayerPostseasonCurrentPicks.run(tx, {
+        const postseasonInputs: Array<PostseasonGameRowInput> = postseasonRows.map((row) => ({
+          gameId: row.game_id,
+          kickoffAt: row.kickoff_at,
+          actualAwayTeamId: row.away_team_id,
+          actualHomeTeamId: row.home_team_id,
+          result:
+            row.result_status === null
+              ? null
+              : {
+                  status: row.result_status === 'tie' ? 'tie' : 'final',
+                  winningTeamId: row.winning_team_id,
+                  homeScore: row.home_score ?? 0,
+                  awayScore: row.away_score ?? 0,
+                },
+        }))
+
+        const actualProjected = computeProjectedStandings({
+          teams: projectionTeams,
+          games: regularProjectionGames,
+          currentPicks: new Map(),
+        })
+
+        for (const [playerId, bucket] of writesByPlayer) {
+          const league = leagueById.get(bucket.leagueId)!
+          const regularPickRows = await getPlayerSeasonCurrentPicks.run(tx, {
             player_id: playerId,
             season,
           })
-          const workingPostseasonPicks = new Map<string, BracketCurrentPick>()
-          for (const row of postseasonPickRows) {
-            workingPostseasonPicks.set(row.game_id, {
-              pickId: row.pick_id,
-              teamId: row.team_id,
-              createdAt: Number(row.created_at),
-            })
+          const beforeRegularByGameId = new Map(
+            regularPickRows.map((r) => [r.game_id, { pickId: r.pick_id, teamId: r.team_id }]),
+          )
+          const beforeRegularTeamMap = new Map<string, string>()
+          for (const row of regularPickRows) {
+            beforeRegularTeamMap.set(row.game_id, row.team_id)
           }
+          const afterRegularTeamMap = new Map(beforeRegularTeamMap)
 
-          const projected = computeProjectedStandings({
-            teams: projectionTeams,
-            games: regularProjectionGames,
-            currentPicks: afterRegularTeamMap,
-          })
+          const stagedPostseasonGameIds = new Set(bucket.postseason.map((w) => w.gameId))
+          let playerRegularChanged = false
 
-          for (let i = 0; i < sortedPostseason.length; i++) {
-            const write = sortedPostseason[i]!
-            const currentBracket = deriveProjectedBracket({
-              season,
-              conferences: projected.conferences,
-              actualConferences: actualProjected.conferences,
-              allTeams: teamCatalog,
-              postseasonGames: postseasonInputs,
-              currentBracketPicks: workingPostseasonPicks,
-            })
-
-            const targetSlot = currentBracket.slots.find((s) => s.gameId === write.gameId)
-            if (!targetSlot) {
-              throw new AdminPickValidationError(`Postseason slot ${write.gameId} is not valid.`)
-            }
-            if (!targetSlot.eligibleTeamIds.includes(write.teamId)) {
-              throw new AdminPickValidationError(
-                `Team ${write.teamId} is not eligible for ${targetSlot.label}.`,
-              )
-            }
-
-            const existing = workingPostseasonPicks.get(write.gameId) ?? null
+          for (const write of bucket.regular) {
+            const existing = beforeRegularByGameId.get(write.gameId) ?? null
             const opTs = allocTs(
               playerId,
               write.expectedCurrentPickId !== null ? 'admin_replace' : 'initial',
@@ -1145,47 +1137,133 @@ export async function commitAdminStagedPicks(
               gameId: write.gameId,
               teamId: write.teamId,
               expectedCurrentPickId: write.expectedCurrentPickId,
-              existingCurrentPick: existing
-                ? { pickId: existing.pickId, teamId: existing.teamId }
-                : null,
+              existingCurrentPick: existing,
               replacementReason: 'administrator_changed_pick',
               savedAt: opTs,
               ulidTimestampMs: opTs * 1000,
-              conflictLabel: targetSlot.label,
+              conflictLabel: write.gameId,
             })
 
             if (writeRes.action === 'noop') continue
 
-            const beforePicksSnapshot = new Map(workingPostseasonPicks)
-            const newPick: BracketCurrentPick = {
-              pickId: writeRes.pickId,
-              teamId: write.teamId,
-              createdAt: opTs,
-            }
-            workingPostseasonPicks.set(write.gameId, newPick)
-
+            afterRegularTeamMap.set(write.gameId, write.teamId)
+            playerRegularChanged = true
             if (writeRes.action === 'replaced') replacedCount++
             else insertedCount++
+          }
 
-            const remainingStagedIds = new Set(sortedPostseason.slice(i + 1).map((w) => w.gameId))
-            const cascadeRes = await cascadePostseasonPicksAfterBracketSave(tx, {
+          if (playerRegularChanged) {
+            const cascadeRes = await cascadePostseasonPicksAfterRegularSeasonSave(tx, {
               playerId,
               season,
               persistedBracketLockAt: league.bracket_locks_at,
-              beforeBracketPicks: beforePicksSnapshot,
-              changedGameId: write.gameId,
-              changedPick: newPick,
-              regularPicks: afterRegularTeamMap,
+              beforeRegularPicks: beforeRegularTeamMap,
+              afterRegularPicks: afterRegularTeamMap,
               savedAt: baseSavedAt,
               now,
-              explicitCascadeAt: allocTs(playerId, 'matchup_cascade'),
-              skipGameIds: remainingStagedIds,
+              explicitCascadeAt: allocTs(playerId, 'matchup_cascade', true),
+              skipGameIds: stagedPostseasonGameIds,
+            })
+            cascadedCount += cascadeRes.invalidatedGameIds.length
+          }
+
+          if (bucket.postseason.length > 0) {
+            const sortedPostseason = bucket.postseason.toSorted(
+              (a, b) => a.roundOrder - b.roundOrder || a.gameId.localeCompare(b.gameId),
+            )
+            const postseasonPickRows = await getPlayerPostseasonCurrentPicks.run(tx, {
+              player_id: playerId,
+              season,
+            })
+            const workingPostseasonPicks = new Map<string, BracketCurrentPick>()
+            for (const row of postseasonPickRows) {
+              workingPostseasonPicks.set(row.game_id, {
+                pickId: row.pick_id,
+                teamId: row.team_id,
+                createdAt: Number(row.created_at),
+              })
+            }
+
+            const projected = computeProjectedStandings({
+              teams: projectionTeams,
+              games: regularProjectionGames,
+              currentPicks: afterRegularTeamMap,
             })
 
-            for (const invalidatedGameId of cascadeRes.invalidatedGameIds) {
-              workingPostseasonPicks.delete(invalidatedGameId)
+            for (let i = 0; i < sortedPostseason.length; i++) {
+              const write = sortedPostseason[i]!
+              const currentBracket = deriveProjectedBracket({
+                season,
+                conferences: projected.conferences,
+                actualConferences: actualProjected.conferences,
+                allTeams: teamCatalog,
+                postseasonGames: postseasonInputs,
+                currentBracketPicks: workingPostseasonPicks,
+              })
+
+              const targetSlot = currentBracket.slots.find((s) => s.gameId === write.gameId)
+              if (!targetSlot) {
+                throw new AdminPickValidationError(`Postseason slot ${write.gameId} is not valid.`)
+              }
+              if (!targetSlot.eligibleTeamIds.includes(write.teamId)) {
+                throw new AdminPickValidationError(
+                  `Team ${write.teamId} is not eligible for ${targetSlot.label}.`,
+                )
+              }
+
+              const existing = workingPostseasonPicks.get(write.gameId) ?? null
+              const opTs = allocTs(
+                playerId,
+                write.expectedCurrentPickId !== null ? 'admin_replace' : 'initial',
+              )
+
+              const writeRes = await writePickRevisionInTx(tx, {
+                playerId,
+                gameId: write.gameId,
+                teamId: write.teamId,
+                expectedCurrentPickId: write.expectedCurrentPickId,
+                existingCurrentPick: existing
+                  ? { pickId: existing.pickId, teamId: existing.teamId }
+                  : null,
+                replacementReason: 'administrator_changed_pick',
+                savedAt: opTs,
+                ulidTimestampMs: opTs * 1000,
+                conflictLabel: targetSlot.label,
+              })
+
+              if (writeRes.action === 'noop') continue
+
+              const beforePicksSnapshot = new Map(workingPostseasonPicks)
+              const newPick: BracketCurrentPick = {
+                pickId: writeRes.pickId,
+                teamId: write.teamId,
+                createdAt: opTs,
+              }
+              workingPostseasonPicks.set(write.gameId, newPick)
+
+              if (writeRes.action === 'replaced') replacedCount++
+              else insertedCount++
+
+              const remainingStagedIds = new Set(sortedPostseason.slice(i + 1).map((w) => w.gameId))
+              const cascadeRes = await cascadePostseasonPicksAfterBracketSave(tx, {
+                playerId,
+                season,
+                persistedBracketLockAt: league.bracket_locks_at,
+                beforeBracketPicks: beforePicksSnapshot,
+                changedGameId: write.gameId,
+                changedPick: newPick,
+                regularPicks: afterRegularTeamMap,
+                savedAt: baseSavedAt,
+                now,
+                explicitCascadeAt: allocTs(playerId, 'matchup_cascade', true),
+                skipGameIds: remainingStagedIds,
+              })
+
+              for (const invalidatedGameId of cascadeRes.invalidatedGameIds) {
+                workingPostseasonPicks.delete(invalidatedGameId)
+              }
+              cascadedCount += cascadeRes.invalidatedGameIds.length
             }
-            cascadedCount += cascadeRes.invalidatedGameIds.length
           }
         }
       }
@@ -1197,6 +1275,9 @@ export async function commitAdminStagedPicks(
         insertedCount,
         replacedCount,
         cascadedCount,
+        resultInsertedCount,
+        resultUpdatedCount,
+        advancedGameIds,
       }
     } catch (error) {
       if (tx) {
@@ -1207,10 +1288,10 @@ export async function commitAdminStagedPicks(
         }
       }
 
-      if (error instanceof PickWriteConflictError) {
+      if (error instanceof PickWriteConflictError || error instanceof GameResultConflictError) {
         return { status: 'conflict', message: error.message }
       }
-      if (error instanceof AdminPickValidationError) {
+      if (error instanceof AdminPickValidationError || error instanceof GameResultValidationError) {
         return { status: 'invalid', message: error.message }
       }
 

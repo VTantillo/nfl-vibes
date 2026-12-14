@@ -1,11 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
+  buildAdminChangesPayload,
   buildAdminCommitPayload,
   discardStagedPicks,
   removeStagedPick,
   stageAdminPick,
+  stageAdminResult,
   stagedPickKey,
+  stagedResultKey,
+  type AdminStagedItem,
 } from '../src/lib/admin-desk-draft'
 
 describe('admin desk staged tray state', () => {
@@ -87,5 +91,132 @@ describe('admin desk staged tray state', () => {
     const removed = removeStagedPick(tray, stagedPickKey('lg-1', 'lg-1:u-vic', '2026:KC:BAL'))
     expect(removed).toHaveLength(0)
     expect(discardStagedPicks()).toEqual([])
+  })
+
+  test('stages Game Results alongside Picks, validates score/winner rules, coalesces, cancels unchanged, and builds mixed payload', () => {
+    let tray: Array<AdminStagedItem> = stageAdminPick([], {
+      leagueId: 'lg-1',
+      leagueName: 'Manning men',
+      playerId: 'lg-1:u-vic',
+      playerName: 'Vic',
+      gameId: '2026:PHI:WSH',
+      matchupLabel: 'WSH @ PHI',
+      teamId: 'PHI',
+      previousTeamId: 'WSH',
+      expectedCurrentPickId: 'pk-1',
+    })
+
+    // Rejects score-conflicting winner before staging.
+    const badWinner = stageAdminResult(tray, {
+      gameId: '2026:KC:BAL',
+      matchupLabel: 'BAL @ KC',
+      awayTeamId: 'BAL',
+      homeTeamId: 'KC',
+      isPostseason: false,
+      awayScore: 20,
+      homeScore: 27,
+      status: 'final',
+      winningTeamId: 'BAL',
+      expectedPriorResult: null,
+    })
+    expect(badWinner.ok).toBe(false)
+
+    // Rejects tie in postseason before staging.
+    const badPostTie = stageAdminResult(tray, {
+      gameId: '2026:POST:AFC:WC:2-7',
+      matchupLabel: 'LAC @ BUF',
+      awayTeamId: 'LAC',
+      homeTeamId: 'BUF',
+      isPostseason: true,
+      awayScore: 21,
+      homeScore: 21,
+      status: 'tie',
+      winningTeamId: null,
+      expectedPriorResult: null,
+    })
+    expect(badPostTie.ok).toBe(false)
+
+    // Stages missing-result entry with plain sentence.
+    const added = stageAdminResult(tray, {
+      gameId: '2026:KC:BAL',
+      matchupLabel: 'BAL @ KC',
+      awayTeamId: 'BAL',
+      homeTeamId: 'KC',
+      isPostseason: false,
+      awayScore: 20,
+      homeScore: 27,
+      status: 'final',
+      winningTeamId: 'KC',
+      expectedPriorResult: null,
+    })
+    expect(added.ok).toBe(true)
+    if (!added.ok) return
+    tray = added.items
+    expect(tray).toHaveLength(2)
+    const resultItem = tray.find((i) => i.id === stagedResultKey('2026:KC:BAL'))
+    expect(resultItem?.kind).toBe('result')
+    expect(resultItem?.sentence).toContain('Enter final for BAL @ KC: KC 20-27')
+    expect(resultItem?.sentence).toContain('every League')
+
+    // Staging an in-place correction formats correction sentence, and reverting to expectedPriorResult cancels it.
+    const corrected = stageAdminResult(tray, {
+      gameId: '2026:DET:GB',
+      matchupLabel: 'GB @ DET',
+      awayTeamId: 'GB',
+      homeTeamId: 'DET',
+      isPostseason: false,
+      awayScore: 24,
+      homeScore: 24,
+      status: 'tie',
+      winningTeamId: null,
+      expectedPriorResult: {
+        status: 'final',
+        winningTeamId: 'DET',
+        homeScore: 31,
+        awayScore: 21,
+      },
+    })
+    expect(corrected.ok).toBe(true)
+    if (!corrected.ok) return
+    tray = corrected.items
+    const corrItem = tray.find((i) => i.id === stagedResultKey('2026:DET:GB'))
+    expect(corrItem?.sentence).toContain('Correct result for GB @ DET')
+    expect(corrItem?.sentence).toContain('TIE 24-24')
+
+    const reverted = stageAdminResult(tray, {
+      gameId: '2026:DET:GB',
+      matchupLabel: 'GB @ DET',
+      awayTeamId: 'GB',
+      homeTeamId: 'DET',
+      isPostseason: false,
+      awayScore: 21,
+      homeScore: 31,
+      status: 'final',
+      winningTeamId: 'DET',
+      expectedPriorResult: {
+        status: 'final',
+        winningTeamId: 'DET',
+        homeScore: 31,
+        awayScore: 21,
+      },
+    })
+    expect(reverted.ok).toBe(true)
+    if (!reverted.ok) return
+    tray = reverted.items
+    expect(tray).toHaveLength(2)
+
+    // Mixed commit payload separates pickWrites and resultWrites cleanly.
+    const payload = buildAdminChangesPayload(tray)
+    expect(payload.pickWrites).toHaveLength(1)
+    expect(payload.resultWrites).toEqual([
+      {
+        gameId: '2026:KC:BAL',
+        homeScore: 27,
+        awayScore: 20,
+        status: 'final',
+        winningTeamId: 'KC',
+        expectedPriorResult: null,
+      },
+    ])
   })
 })

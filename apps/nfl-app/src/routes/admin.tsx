@@ -24,15 +24,19 @@ import { z } from 'zod'
 
 import { AdminReplacedPencil } from '@/components/admin-replaced-pencil'
 import {
-  buildAdminCommitPayload,
+  buildAdminChangesPayload,
   discardStagedPicks,
-  removeStagedPick,
+  formatResultOutcomeLabel,
+  removeStagedItem,
   stageAdminPick,
+  stageAdminResult,
   stagedPickKey,
+  type AdminStagedItem,
   type AdminStagedPickItem,
+  type AdminStagedResultItem,
 } from '@/lib/admin-desk-draft'
 import {
-  commitAdminStagedPicks,
+  commitAdminStagedChanges,
   loadAdminDesk,
   type AdminDeskCell,
   type AdminDeskGame,
@@ -45,6 +49,7 @@ import {
 import { readAuthCookie } from '@/lib/auth-cookie'
 import type { BracketRound } from '@/lib/bracket-engine'
 import { db } from '@/lib/db'
+import type { GameResultSnapshot } from '@/lib/game-results'
 import type { PickOutcomeKind } from '@/lib/leaderboard'
 import { cn } from '@/lib/utils'
 
@@ -79,20 +84,35 @@ const loadAdminDeskServerFn = createServerFn({ method: 'GET' })
     })
   })
 
-const commitAdminPicksServerFn = createServerFn({ method: 'POST' })
+const resultSnapshotSchema = z.object({
+  status: z.enum(['final', 'tie']),
+  winningTeamId: z.string().min(1).nullable(),
+  homeScore: z.number().int().nonnegative(),
+  awayScore: z.number().int().nonnegative(),
+})
+
+const commitAdminChangesServerFn = createServerFn({ method: 'POST' })
   .validator(
     (input: {
-      writes: Array<{
+      pickWrites: Array<{
         leagueId: string
         playerId: string
         gameId: string
         teamId: string | null
         expectedCurrentPickId: string | null
       }>
+      resultWrites: Array<{
+        gameId: string
+        homeScore: number
+        awayScore: number
+        status?: 'final' | 'tie'
+        winningTeamId?: string | null
+        expectedPriorResult: GameResultSnapshot | null
+      }>
     }) =>
       z
         .object({
-          writes: z.array(
+          pickWrites: z.array(
             z.object({
               leagueId: z.string().min(1),
               playerId: z.string().min(1),
@@ -101,13 +121,24 @@ const commitAdminPicksServerFn = createServerFn({ method: 'POST' })
               expectedCurrentPickId: z.string().min(1).nullable(),
             }),
           ),
+          resultWrites: z.array(
+            z.object({
+              gameId: z.string().min(1),
+              homeScore: z.number().int().nonnegative(),
+              awayScore: z.number().int().nonnegative(),
+              status: z.enum(['final', 'tie']).optional(),
+              winningTeamId: z.string().min(1).nullable().optional(),
+              expectedPriorResult: resultSnapshotSchema.nullable(),
+            }),
+          ),
         })
         .parse(input),
   )
   .handler(async ({ data }) => {
-    return commitAdminStagedPicks(db, {
+    return commitAdminStagedChanges(db, {
       authCookie: readAuthCookie(),
-      writes: data.writes,
+      pickWrites: data.pickWrites,
+      resultWrites: data.resultWrites,
     })
   })
 
@@ -136,6 +167,10 @@ type PickPopoverPayload = {
   player: AdminDeskPlayerRow
   game: AdminDeskGame
   cell: AdminDeskCell
+}
+
+type ResultPopoverPayload = {
+  game: AdminDeskGame
 }
 
 const POSTSEASON_ROUNDS: Array<{ key: BracketRound; label: string; blurb: string }> = [
@@ -280,15 +315,30 @@ function AdminDeskViewComponent({
   onSelectPostseason: () => void
   onRefresh: () => Promise<void>
 }) {
-  const [pending, setPending] = useState<Array<AdminStagedPickItem>>([])
+  const [pending, setPending] = useState<Array<AdminStagedItem>>([])
   const [trayOpen, setTrayOpen] = useState(false)
   const [isCommitting, setIsCommitting] = useState(false)
   const [feedback, setFeedback] = useState<
     { kind: 'success'; message: string } | { kind: 'error'; message: string } | null
   >(null)
   const [pickPopover] = useState(() => createPopoverController<PickPopoverPayload>())
+  const [resultPopover] = useState(() => createPopoverController<ResultPopoverPayload>())
 
-  const stagedByKey = useMemo(() => new Map(pending.map((item) => [item.id, item])), [pending])
+  const stagedPickByKey = useMemo(() => {
+    const map = new Map<string, AdminStagedPickItem>()
+    for (const item of pending) {
+      if (item.kind === 'pick') map.set(item.id, item)
+    }
+    return map
+  }, [pending])
+
+  const stagedResultByGameId = useMemo(() => {
+    const map = new Map<string, AdminStagedResultItem>()
+    for (const item of pending) {
+      if (item.kind === 'result') map.set(item.gameId, item)
+    }
+    return map
+  }, [pending])
 
   const selectedWeekSummary =
     data.view.kind === 'week'
@@ -317,20 +367,52 @@ function AdminDeskViewComponent({
     pickPopover.close()
   }
 
+  const handleStageResult = (
+    game: AdminDeskGame,
+    draft: {
+      awayScore: number | null
+      homeScore: number | null
+      status: 'final' | 'tie' | null
+      winningTeamId: string | null
+    },
+  ): string | null => {
+    setFeedback(null)
+    const staged = stageAdminResult(pending, {
+      gameId: game.gameId,
+      matchupLabel: matchupDisplay(game),
+      awayTeamId: game.awayTeamId,
+      homeTeamId: game.homeTeamId,
+      isPostseason: game.round !== null,
+      awayScore: draft.awayScore,
+      homeScore: draft.homeScore,
+      status: draft.status,
+      winningTeamId: draft.winningTeamId,
+      expectedPriorResult: game.result,
+    })
+    if (!staged.ok) {
+      return staged.message
+    }
+    setPending(staged.items)
+    resultPopover.close()
+    return null
+  }
+
   const handleCommit = async () => {
     if (pending.length === 0 || isCommitting) return
     setIsCommitting(true)
     setFeedback(null)
     try {
-      const writes = buildAdminCommitPayload(pending)
-      const res = await commitAdminPicksServerFn({ data: { writes } })
+      const payload = buildAdminChangesPayload(pending)
+      const res = await commitAdminChangesServerFn({ data: payload })
       if (res.status === 'committed') {
         setPending([])
         setTrayOpen(false)
         await onRefresh()
         const parts: Array<string> = []
-        if (res.insertedCount > 0) parts.push(`${res.insertedCount} entered`)
-        if (res.replacedCount > 0) parts.push(`${res.replacedCount} replaced`)
+        if (res.resultInsertedCount > 0) parts.push(`${res.resultInsertedCount} result entered`)
+        if (res.resultUpdatedCount > 0) parts.push(`${res.resultUpdatedCount} result corrected`)
+        if (res.insertedCount > 0) parts.push(`${res.insertedCount} pick entered`)
+        if (res.replacedCount > 0) parts.push(`${res.replacedCount} pick replaced`)
         if (res.cascadedCount > 0) parts.push(`${res.cascadedCount} cascaded`)
         setFeedback({
           kind: 'success',
@@ -357,7 +439,7 @@ function AdminDeskViewComponent({
       : `Postseason${data.isBracketLocked ? ' · Bracket Locked' : ''}`
 
   return (
-    <div className="mx-auto flex max-w-[1520px] gap-0 px-4 pt-6 pb-36">
+    <div className="mx-auto flex max-w-380 gap-0 px-4 pt-6 pb-36">
       {/* Left Rail */}
       <aside className="border-border w-60 shrink-0 border-r pr-4">
         <p className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
@@ -395,7 +477,7 @@ function AdminDeskViewComponent({
         <p className="text-muted-foreground mb-1.5 text-[10px] font-semibold tracking-wider uppercase">
           Weeks &amp; Postseason
         </p>
-        <div className="mb-4 max-h-[360px] space-y-0.5 overflow-y-auto pr-1">
+        <div className="mb-4 max-h-90 space-y-0.5 overflow-y-auto pr-1">
           {data.weeks.map((summary) => {
             const badge = weekStateBadge(summary)
             const active = data.view.kind === 'week' && data.view.week === summary.week
@@ -525,7 +607,8 @@ function AdminDeskViewComponent({
             </span>{' '}
             {weekStatusSummary(selectedWeekSummary?.state ?? null, data.view, data.isBracketLocked)}{' '}
             <span className="text-foreground">
-              Click any Player cell to stage a write; nothing lands until you commit the tray.
+              Click any Game header to enter/correct a Result or any Player cell to stage a Pick;
+              nothing lands until you commit the tray.
             </span>
           </p>
         </div>
@@ -562,8 +645,10 @@ function AdminDeskViewComponent({
             leagueId={leagueId}
             games={data.games}
             players={data.players}
-            stagedByKey={stagedByKey}
+            stagedPickByKey={stagedPickByKey}
+            stagedResultByGameId={stagedResultByGameId}
             pickPopover={pickPopover}
+            resultPopover={resultPopover}
             isOpen={selectedWeekSummary?.state === 'open'}
           />
         )}
@@ -584,8 +669,10 @@ function AdminDeskViewComponent({
                     leagueId={leagueId}
                     games={roundGames}
                     players={data.players}
-                    stagedByKey={stagedByKey}
+                    stagedPickByKey={stagedPickByKey}
+                    stagedResultByGameId={stagedResultByGameId}
                     pickPopover={pickPopover}
+                    resultPopover={resultPopover}
                     isOpen={!data.isBracketLocked}
                   />
                 </section>
@@ -607,7 +694,9 @@ function AdminDeskViewComponent({
             const payload = state.payload as PickPopoverPayload | undefined
             if (!payload) return null
             const { player, game, cell } = payload
-            const staged = stagedByKey.get(stagedPickKey(leagueId, player.playerId, game.gameId))
+            const staged = stagedPickByKey.get(
+              stagedPickKey(leagueId, player.playerId, game.gameId),
+            )
             const away = game.awayTeamId ?? cell.projectedAwayTeamId ?? 'TBD'
             const home = game.homeTeamId ?? cell.projectedHomeTeamId ?? 'TBD'
 
@@ -675,6 +764,30 @@ function AdminDeskViewComponent({
         </PopoverContent>
       </Popover>
 
+      {/* Shared Game Result Popover */}
+      <Popover controller={resultPopover}>
+        <PopoverContent
+          side="bottom"
+          align="center"
+          sideOffset={6}
+          className="bg-card border-border z-50 w-80 rounded-xl border p-4 shadow-xl"
+        >
+          {(state) => {
+            const payload = state.payload as ResultPopoverPayload | undefined
+            if (!payload) return null
+            const staged = stagedResultByGameId.get(payload.game.gameId) ?? null
+            return (
+              <ResultPopoverForm
+                key={`${payload.game.gameId}:${staged?.id ?? 'none'}:${payload.game.result?.homeScore ?? 'x'}-${payload.game.result?.awayScore ?? 'x'}`}
+                game={payload.game}
+                staged={staged}
+                onStage={(draft) => handleStageResult(payload.game, draft)}
+              />
+            )
+          }}
+        </PopoverContent>
+      </Popover>
+
       {/* Staged Pending Tray */}
       {pending.length > 0 && (
         <div className="fixed bottom-4 left-1/2 z-40 w-full max-w-3xl -translate-x-1/2 px-4">
@@ -722,16 +835,27 @@ function AdminDeskViewComponent({
               <ul className="border-border mt-3 max-h-56 space-y-2 overflow-y-auto border-t pt-3">
                 {pending.map((item) => (
                   <li key={item.id} className="flex items-start gap-2 text-xs">
-                    <span className="bg-primary/10 text-primary mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase">
-                      pick
+                    <span
+                      className={cn(
+                        'mt-0.5 shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase',
+                        item.kind === 'pick'
+                          ? 'bg-primary/10 text-primary'
+                          : 'bg-amber-500/15 text-amber-800 dark:text-amber-300',
+                      )}
+                    >
+                      {item.kind}
                     </span>
                     <span className="text-muted-foreground flex-1 leading-snug">
                       {item.sentence}
                     </span>
                     <Button
                       type="button"
-                      aria-label={`Remove staged write for ${item.playerName} ${item.matchupLabel}`}
-                      onClick={() => setPending((prev) => removeStagedPick(prev, item.id))}
+                      aria-label={
+                        item.kind === 'pick'
+                          ? `Remove staged Pick for ${item.playerName} ${item.matchupLabel}`
+                          : `Remove staged Result for ${item.matchupLabel}`
+                      }
+                      onClick={() => setPending((prev) => removeStagedItem(prev, item.id))}
                       className="text-muted-foreground hover:text-foreground shrink-0 p-0.5"
                     >
                       <X className="size-3.5" aria-hidden="true" />
@@ -747,19 +871,248 @@ function AdminDeskViewComponent({
   )
 }
 
+function ResultPopoverForm({
+  game,
+  staged,
+  onStage,
+}: {
+  game: AdminDeskGame
+  staged: AdminStagedResultItem | null
+  onStage: (draft: {
+    awayScore: number | null
+    homeScore: number | null
+    status: 'final' | 'tie' | null
+    winningTeamId: string | null
+  }) => string | null
+}) {
+  const initialResult = staged?.result ?? game.result
+  const isPostseason = game.round !== null
+  const [awayScoreText, setAwayScoreText] = useState(
+    initialResult !== null ? String(initialResult.awayScore) : '',
+  )
+  const [homeScoreText, setHomeScoreText] = useState(
+    initialResult !== null ? String(initialResult.homeScore) : '',
+  )
+  const [selectedOutcome, setSelectedOutcome] = useState<'away' | 'home' | 'tie' | null>(() => {
+    if (!initialResult) return null
+    if (initialResult.status === 'tie' || initialResult.winningTeamId === null) return 'tie'
+    if (initialResult.winningTeamId === game.awayTeamId) return 'away'
+    if (initialResult.winningTeamId === game.homeTeamId) return 'home'
+    return null
+  })
+  const [error, setError] = useState<string | null>(null)
+
+  const parseScore = (raw: string): number | null => {
+    const trimmed = raw.trim()
+    if (trimmed.length === 0) return null
+    const parsed = Number(trimmed)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+
+  const syncOutcomeFromScores = (nextAwayRaw: string, nextHomeRaw: string) => {
+    const a = parseScore(nextAwayRaw)
+    const h = parseScore(nextHomeRaw)
+    if (
+      a === null ||
+      h === null ||
+      !Number.isInteger(a) ||
+      !Number.isInteger(h) ||
+      a < 0 ||
+      h < 0
+    ) {
+      return
+    }
+    if (a > h) setSelectedOutcome('away')
+    else if (h > a) setSelectedOutcome('home')
+    else if (!isPostseason) setSelectedOutcome('tie')
+    else setSelectedOutcome(null)
+  }
+
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault()
+    const awayScore = parseScore(awayScoreText)
+    const homeScore = parseScore(homeScoreText)
+    const status = selectedOutcome === 'tie' ? 'tie' : selectedOutcome ? 'final' : null
+    const winningTeamId =
+      selectedOutcome === 'away'
+        ? game.awayTeamId
+        : selectedOutcome === 'home'
+          ? game.homeTeamId
+          : null
+
+    const validationError = onStage({
+      awayScore,
+      homeScore,
+      status,
+      winningTeamId,
+    })
+    setError(validationError)
+  }
+
+  const hasBothTeams = game.awayTeamId !== null && game.homeTeamId !== null
+
+  return (
+    <form onSubmit={handleSubmit}>
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <PopoverTitle className="text-sm font-bold">
+          {game.result ? 'Correct Game Result' : 'Enter Game Result'} · {game.awayTeamId ?? 'TBD'} @{' '}
+          {game.homeTeamId ?? 'TBD'}
+        </PopoverTitle>
+        <PopoverClose
+          aria-label="Close result editor"
+          className="text-muted-foreground hover:text-foreground"
+        >
+          <X className="size-3.5" aria-hidden="true" />
+        </PopoverClose>
+      </div>
+
+      {!hasBothTeams ? (
+        <p className="text-muted-foreground text-xs">
+          Actual participants are not set yet (TBD). Advance earlier rounds or refresh the schedule
+          before entering a final Result.
+        </p>
+      ) : (
+        <>
+          <p className="text-muted-foreground mb-3 text-xs">
+            Global NFL data — updates in place with no Result history and re-derives Grades across
+            every League.
+          </p>
+
+          <div className="mb-3 grid grid-cols-2 gap-2">
+            <label className="block">
+              <span className="text-muted-foreground mb-1 block font-mono text-[11px] font-semibold">
+                {game.awayTeamId} (Away)
+              </span>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                inputMode="numeric"
+                value={awayScoreText}
+                onChange={(e) => {
+                  setError(null)
+                  setAwayScoreText(e.target.value)
+                  syncOutcomeFromScores(e.target.value, homeScoreText)
+                }}
+                className="border-border bg-background w-full rounded-md border px-2.5 py-1.5 font-mono text-sm tabular-nums"
+                placeholder="0"
+              />
+            </label>
+            <label className="block">
+              <span className="text-muted-foreground mb-1 block font-mono text-[11px] font-semibold">
+                {game.homeTeamId} (Home)
+              </span>
+              <input
+                type="number"
+                min={0}
+                step={1}
+                inputMode="numeric"
+                value={homeScoreText}
+                onChange={(e) => {
+                  setError(null)
+                  setHomeScoreText(e.target.value)
+                  syncOutcomeFromScores(awayScoreText, e.target.value)
+                }}
+                className="border-border bg-background w-full rounded-md border px-2.5 py-1.5 font-mono text-sm tabular-nums"
+                placeholder="0"
+              />
+            </label>
+          </div>
+
+          <div className="mb-3">
+            <span className="text-muted-foreground mb-1 block text-[11px] font-medium">
+              Outcome {isPostseason ? '(postseason requires a winner)' : '(winner or tie)'}
+            </span>
+            <div className="flex gap-1.5">
+              <Button
+                type="button"
+                onClick={() => {
+                  setError(null)
+                  setSelectedOutcome('away')
+                }}
+                className={cn(
+                  'flex-1 rounded-md border px-2.5 py-1.5 font-mono text-xs font-bold transition-colors',
+                  selectedOutcome === 'away'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border hover:bg-muted/60',
+                )}
+              >
+                {game.awayTeamId}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => {
+                  setError(null)
+                  setSelectedOutcome('home')
+                }}
+                className={cn(
+                  'flex-1 rounded-md border px-2.5 py-1.5 font-mono text-xs font-bold transition-colors',
+                  selectedOutcome === 'home'
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border hover:bg-muted/60',
+                )}
+              >
+                {game.homeTeamId}
+              </Button>
+              {!isPostseason && (
+                <Button
+                  type="button"
+                  onClick={() => {
+                    setError(null)
+                    setSelectedOutcome('tie')
+                  }}
+                  className={cn(
+                    'rounded-md border px-2.5 py-1.5 font-mono text-xs font-bold transition-colors',
+                    selectedOutcome === 'tie'
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : 'border-border hover:bg-muted/60',
+                  )}
+                >
+                  Tie
+                </Button>
+              )}
+            </div>
+          </div>
+
+          {error && (
+            <p role="alert" className="mb-2.5 text-xs font-medium text-red-600 dark:text-red-400">
+              {error}
+            </p>
+          )}
+
+          <Button
+            type="submit"
+            className="bg-primary text-primary-foreground w-full rounded-full px-3 py-1.5 text-xs font-semibold hover:opacity-90"
+          >
+            Stage result
+          </Button>
+
+          <p className="text-muted-foreground mt-2 text-[10px]">
+            Staged client-side only — review in the tray, then Commit.
+          </p>
+        </>
+      )}
+    </form>
+  )
+}
+
 function AdminPlayersByGamesGrid({
   leagueId,
   games,
   players,
-  stagedByKey,
+  stagedPickByKey,
+  stagedResultByGameId,
   pickPopover,
+  resultPopover,
   isOpen,
 }: {
   leagueId: string
   games: ReadonlyArray<AdminDeskGame>
   players: ReadonlyArray<AdminDeskPlayerRow>
-  stagedByKey: ReadonlyMap<string, AdminStagedPickItem>
+  stagedPickByKey: ReadonlyMap<string, AdminStagedPickItem>
+  stagedResultByGameId: ReadonlyMap<string, AdminStagedResultItem>
   pickPopover: ReturnType<typeof createPopoverController<PickPopoverPayload>>
+  resultPopover: ReturnType<typeof createPopoverController<ResultPopoverPayload>>
   isOpen: boolean
 }) {
   if (games.length === 0) {
@@ -778,39 +1131,67 @@ function AdminPlayersByGamesGrid({
             <th className="bg-card sticky left-0 z-10 min-w-44 px-3 py-2.5 text-left font-semibold">
               Player
             </th>
-            {games.map((game) => (
-              <th key={game.gameId} className="min-w-28 px-2 py-2.5 text-center align-bottom">
-                {game.round !== null && (
-                  <div className="text-muted-foreground mb-0.5 font-mono text-[10px] font-normal">
-                    {game.slotLabel}
-                  </div>
-                )}
-                <div className="font-mono text-[11px] font-bold whitespace-nowrap">
-                  {game.awayTeamId ?? 'TBD'} @ {game.homeTeamId ?? 'TBD'}
-                </div>
-                <div className="mt-1">
-                  {game.result ? (
-                    <span className="bg-muted text-foreground inline-block rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums">
-                      {game.result.status === 'tie'
-                        ? `TIE ${game.result.awayScore}-${game.result.homeScore}`
-                        : `${game.result.winningTeamId} ${game.result.awayScore}-${game.result.homeScore}`}
-                    </span>
-                  ) : game.isStraggler ? (
-                    <span className="inline-block rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                      Straggler
-                    </span>
-                  ) : isOpen ? (
-                    <span className="border-border text-muted-foreground inline-block rounded border border-dashed px-1.5 py-0.5 font-mono text-[10px]">
-                      Open
-                    </span>
-                  ) : (
-                    <span className="border-border text-muted-foreground inline-flex items-center gap-0.5 rounded border border-dashed px-1.5 py-0.5 font-mono text-[10px]">
-                      <Lock className="size-2.5" aria-hidden="true" /> Pending
-                    </span>
+            {games.map((game) => {
+              const stagedResult = stagedResultByGameId.get(game.gameId)
+              const shownResult = stagedResult?.result ?? game.result
+              return (
+                <th key={game.gameId} className="min-w-28 px-2 py-2.5 text-center align-bottom">
+                  {game.round !== null && (
+                    <div className="text-muted-foreground mb-0.5 font-mono text-[10px] font-normal">
+                      {game.slotLabel}
+                    </div>
                   )}
-                </div>
-              </th>
-            ))}
+                  <PopoverTrigger
+                    controller={resultPopover}
+                    payload={{ game }}
+                    aria-label={
+                      game.result
+                        ? `Correct Game Result for ${matchupDisplay(game)}`
+                        : `Enter Game Result for ${matchupDisplay(game)}`
+                    }
+                    className={cn(
+                      'hover:bg-muted inline-flex h-auto w-full flex-col items-center gap-1 rounded-md border-0 bg-transparent px-1.5 py-1.5 transition-colors',
+                      stagedResult && 'bg-amber-500/10 ring-1 ring-amber-500/70',
+                    )}
+                  >
+                    <span className="font-mono text-[11px] font-bold whitespace-nowrap">
+                      {game.awayTeamId ?? 'TBD'} @ {game.homeTeamId ?? 'TBD'}
+                    </span>
+                    <span>
+                      {shownResult ? (
+                        <span
+                          className={cn(
+                            'inline-block rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums',
+                            stagedResult
+                              ? 'bg-amber-500/20 text-amber-900 dark:text-amber-200'
+                              : 'bg-muted text-foreground',
+                          )}
+                        >
+                          {formatResultOutcomeLabel(shownResult)}
+                        </span>
+                      ) : game.isStraggler ? (
+                        <span className="inline-block rounded border border-dashed border-amber-500/70 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-amber-800 dark:text-amber-300">
+                          — straggler
+                        </span>
+                      ) : isOpen ? (
+                        <span className="border-border text-muted-foreground inline-block rounded border border-dashed px-1.5 py-0.5 font-mono text-[10px]">
+                          — result
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-0.5 rounded border border-dashed border-amber-500/60 px-1.5 py-0.5 font-mono text-[10px] text-amber-800 dark:text-amber-300">
+                          <Lock className="size-2.5" aria-hidden="true" /> — result
+                        </span>
+                      )}
+                    </span>
+                    {stagedResult && (
+                      <span className="mt-0.5 font-mono text-[9px] font-semibold text-amber-700 uppercase dark:text-amber-300">
+                        staged
+                      </span>
+                    )}
+                  </PopoverTrigger>
+                </th>
+              )
+            })}
           </tr>
         </thead>
         <tbody className="divide-border/60 divide-y">
@@ -838,7 +1219,7 @@ function AdminPlayersByGamesGrid({
                     </td>
                   )
 
-                const staged = stagedByKey.get(
+                const staged = stagedPickByKey.get(
                   stagedPickKey(leagueId, player.playerId, game.gameId),
                 )
 
@@ -849,7 +1230,7 @@ function AdminPlayersByGamesGrid({
                       payload={{ player, game, cell }}
                       aria-label={`Edit ${player.displayName} Pick for ${matchupDisplay(game)}`}
                       className={cn(
-                        'inline-flex flex-col items-center gap-0.5 rounded-md px-1.5 py-1 transition-colors hover:bg-muted',
+                        'hover:bg-muted inline-flex h-auto flex-col items-center gap-0.5 rounded-md border-0 bg-transparent px-1.5 py-1 transition-colors',
                         staged && 'ring-primary bg-primary/5 ring-1',
                       )}
                     >

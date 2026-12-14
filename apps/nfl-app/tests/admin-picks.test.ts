@@ -6,7 +6,11 @@ import { join } from 'node:path'
 import { createClient } from '@libsql/client'
 import type { Client } from '@libsql/client'
 
-import { commitAdminStagedPicks, loadAdminDesk } from '../src/lib/admin-picks'
+import {
+  commitAdminStagedChanges,
+  commitAdminStagedPicks,
+  loadAdminDesk,
+} from '../src/lib/admin-picks'
 import { loadProjectedBracket } from '../src/lib/bracket'
 import { enterViaInvite } from '../src/lib/invite-entry'
 import { sha256Hex } from '../src/lib/invite-token'
@@ -697,5 +701,208 @@ describe('commitAdminStagedPicks atomic writes, History, Lock preservation, and 
     if (bracket.status !== 'ready') return
     const wcSlot = bracket.slots.find((s) => s.gameId === '2026:POST:AFC:WC:2-7')!
     expect(wcSlot.currentPick?.isAdminReplaced).toBe(true)
+  })
+
+  test('commits mixed Administrator Pick and Game Result writes atomically with re-derived Grades and distinct Pick History timestamps', async () => {
+    // Clear hardcoded actual postseason teams so Projected Matchups depend on actual regular-season Results.
+    await db.execute(
+      `UPDATE ref_game SET home_team_id = NULL, away_team_id = NULL WHERE week IS NULL`,
+    )
+
+    const now = new Date('2026-11-22T22:00:00Z')
+    const priorTs = Math.floor(now.getTime() / 1000) - 3600
+
+    // Seed Vic with an initial Week 11 Pick (WSH on 2026:PHI:WSH) and a Week 11 KC Pick on 2026:KC:BAL.
+    await db.execute({
+      sql: `INSERT INTO pick (id, player_id, game_id, team_id, created_at) VALUES
+            ('pk-vic-w11-phi', 'lg-1:u-vic', '2026:PHI:WSH', 'WSH', ?),
+            ('pk-vic-w11-kc', 'lg-1:u-vic', '2026:KC:BAL', 'KC', ?)`,
+      args: [priorTs, priorTs],
+    })
+
+    // Seed a Current postseason Pick on Vic's projected AFC WC:2-7 slot.
+    const bracketBefore = await loadProjectedBracket(db, {
+      authCookie: ownerToken,
+      leagueId: 'lg-1',
+      now,
+    })
+    expect(bracketBefore.status).toBe('ready')
+    if (bracketBefore.status !== 'ready') return
+    const afcWc27Before = bracketBefore.slots.find((s) => s.gameId === '2026:POST:AFC:WC:2-7')!
+
+    await db.execute({
+      sql: `INSERT INTO pick (id, player_id, game_id, team_id, created_at)
+            VALUES ('pk-vic-afc-wc', 'lg-1:u-vic', '2026:POST:AFC:WC:2-7', ?, ?)`,
+      args: [afcWc27Before.homeTeam!.teamId, priorTs + 10],
+    })
+
+    // In ONE atomic mixed commit:
+    // 1. Correct 2026:KC:BAL Result in place (KC 27-20 -> BAL 28-20) -> cascades Vic's AFC WC:2-7 Pick!
+    // 2. Replace Vic's Week 11 Pick on 2026:PHI:WSH (WSH -> PHI) -> administrator_changed_pick
+    // 3. First-enter Vic's Week 12 Pick on 2026:DET:GB (DET) -> ordinary first entry
+    const res = await commitAdminStagedChanges(db, {
+      authCookie: adminToken,
+      now,
+      resultWrites: [
+        {
+          gameId: '2026:KC:BAL',
+          homeScore: 20,
+          awayScore: 28,
+          expectedPriorResult: {
+            status: 'final',
+            winningTeamId: 'KC',
+            homeScore: 27,
+            awayScore: 20,
+          },
+        },
+      ],
+      pickWrites: [
+        {
+          leagueId: 'lg-1',
+          playerId: 'lg-1:u-vic',
+          gameId: '2026:PHI:WSH',
+          teamId: 'PHI',
+          expectedCurrentPickId: 'pk-vic-w11-phi',
+        },
+        {
+          leagueId: 'lg-1',
+          playerId: 'lg-1:u-vic',
+          gameId: '2026:DET:GB',
+          teamId: 'DET',
+          expectedCurrentPickId: null,
+        },
+      ],
+    })
+
+    expect(res.status).toBe('committed')
+    if (res.status !== 'committed') return
+    expect(res.resultUpdatedCount).toBe(1)
+    expect(res.resultInsertedCount).toBe(0)
+    expect(res.insertedCount).toBe(1)
+    expect(res.replacedCount).toBe(1)
+    expect(res.cascadedCount).toBe(1)
+
+    // Admin desk immediately reflects re-derived Week 11 Grades: KC Pick is now a loss, PHI Pick is a win (1-1-0).
+    const w11Desk = await loadAdminDesk(db, {
+      authCookie: adminToken,
+      leagueId: 'lg-1',
+      view: { kind: 'week', week: 11 },
+      now,
+    })
+    expect(w11Desk.status).toBe('ready')
+    if (w11Desk.status !== 'ready') return
+    const kcGame = w11Desk.games.find((g) => g.gameId === '2026:KC:BAL')!
+    expect(kcGame.result).toEqual({
+      status: 'final',
+      winningTeamId: 'BAL',
+      homeScore: 20,
+      awayScore: 28,
+    })
+    const vicRow = w11Desk.players.find((p) => p.playerId === 'lg-1:u-vic')!
+    expect(vicRow.record.wins).toBe(1)
+    expect(vicRow.record.losses).toBe(1)
+    expect(vicRow.cells['2026:KC:BAL']!.outcomeKind).toBe('loss')
+    expect(vicRow.cells['2026:PHI:WSH']!.outcomeKind).toBe('win')
+
+    // Pick History has 3 distinct logical timestamps for Initial Picks, Administrator replaced, and Matchup changed!
+    const history = await loadLeaguePickHistory(db, {
+      authCookie: ownerToken,
+      leagueId: 'lg-1',
+      playerId: 'lg-1:u-vic',
+    })
+    expect(history.status).toBe('ready')
+    if (history.status !== 'ready') return
+
+    const allGroups = history.timeline.sections.flatMap((s) => s.groups)
+    const adminReplaceGroup = allGroups.find((g) => g.label === 'Administrator replaced')!
+    const cascadeGroup = allGroups.find((g) => g.label === 'Matchup changed')!
+    const initialW12Group = history.timeline.sections
+      .find((s) => s.key === 'W12')!
+      .groups.find((g) => g.label === 'Initial Picks')!
+
+    expect(adminReplaceGroup).toBeDefined()
+    expect(cascadeGroup).toBeDefined()
+    expect(initialW12Group).toBeDefined()
+
+    const distinctTimestamps = new Set([
+      adminReplaceGroup.timestamp,
+      cascadeGroup.timestamp,
+      initialW12Group.timestamp,
+    ])
+    expect(distinctTimestamps.size).toBe(3)
+  })
+
+  test('rolls back mixed Administrator Pick and Game Result commit atomically if either side conflicts', async () => {
+    const now = new Date('2026-11-22T22:00:00Z')
+
+    // Valid Pick write + stale Result expectation -> zero partial writes.
+    const staleResultRes = await commitAdminStagedChanges(db, {
+      authCookie: adminToken,
+      now,
+      pickWrites: [
+        {
+          leagueId: 'lg-1',
+          playerId: 'lg-1:u-vic',
+          gameId: '2026:KC:BAL',
+          teamId: 'KC',
+          expectedCurrentPickId: null,
+        },
+      ],
+      resultWrites: [
+        {
+          gameId: '2026:KC:BAL',
+          homeScore: 20,
+          awayScore: 28,
+          expectedPriorResult: null, // stale!
+        },
+      ],
+    })
+    expect(staleResultRes.status).toBe('conflict')
+
+    // Valid Result write + stale Pick expectation -> zero partial writes.
+    const stalePickRes = await commitAdminStagedChanges(db, {
+      authCookie: adminToken,
+      now,
+      resultWrites: [
+        {
+          gameId: '2026:SF:SEA',
+          homeScore: 24,
+          awayScore: 17,
+          expectedPriorResult: null,
+        },
+      ],
+      pickWrites: [
+        {
+          leagueId: 'lg-1',
+          playerId: 'lg-1:u-vic',
+          gameId: '2026:KC:BAL',
+          teamId: 'KC',
+          expectedCurrentPickId: 'non-existent-pick-id', // stale!
+        },
+      ],
+    })
+    expect(stalePickRes.status).toBe('conflict')
+
+    // Confirm neither 2026:KC:BAL Pick nor 2026:SF:SEA Result landed.
+    const w11 = await loadAdminDesk(db, {
+      authCookie: adminToken,
+      leagueId: 'lg-1',
+      view: { kind: 'week', week: 11 },
+      now,
+    })
+    const w12 = await loadAdminDesk(db, {
+      authCookie: adminToken,
+      leagueId: 'lg-1',
+      view: { kind: 'week', week: 12 },
+      now,
+    })
+    expect(w11.status).toBe('ready')
+    expect(w12.status).toBe('ready')
+    if (w11.status !== 'ready' || w12.status !== 'ready') return
+
+    expect(
+      w11.players.find((p) => p.playerId === 'lg-1:u-vic')!.cells['2026:KC:BAL']!.currentPick,
+    ).toBeNull()
+    expect(w12.games.find((g) => g.gameId === '2026:SF:SEA')!.result).toBeNull()
   })
 })

@@ -178,21 +178,25 @@ export function formatPickHistoryReason(invalidatedReason: string | null): strin
 
 export function createOperationTimestampAllocator(
   baseTimestamp: number,
-): (playerId: string, kind: PickOperationKind) => number {
+): (playerId: string, kind: PickOperationKind, distinct?: boolean) => number {
   const allocatedByPlayer = new Map<string, Map<PickOperationKind, number>>()
   const nextByPlayer = new Map<string, number>()
 
-  return (playerId: string, kind: PickOperationKind): number => {
+  return (playerId: string, kind: PickOperationKind, distinct = false): number => {
     let byKind = allocatedByPlayer.get(playerId)
     if (!byKind) {
       byKind = new Map()
       allocatedByPlayer.set(playerId, byKind)
     }
-    const existing = byKind.get(kind)
-    if (existing !== undefined) return existing
+    if (!distinct) {
+      const existing = byKind.get(kind)
+      if (existing !== undefined) return existing
+    }
 
     const nextTs = nextByPlayer.get(playerId) ?? baseTimestamp
-    byKind.set(kind, nextTs)
+    if (!distinct) {
+      byKind.set(kind, nextTs)
+    }
     nextByPlayer.set(playerId, nextTs + 1)
     return nextTs
   }
