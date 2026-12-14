@@ -222,7 +222,7 @@ export function BracketSlotHistoryDrawer({
   controller,
   mode,
   slotsByGameId,
-  viewerPlayer,
+  targetPlayer,
   opponentPlayer,
   playoffTeamsById,
   isBracketLocked,
@@ -230,7 +230,7 @@ export function BracketSlotHistoryDrawer({
   controller: DrawerController<string>
   mode: 'duel' | 'league'
   slotsByGameId: Map<string, BracketSlotView>
-  viewerPlayer: BracketPlayer
+  targetPlayer: BracketPlayer
   opponentPlayer: BracketPlayer | null
   playoffTeamsById: Record<string, BracketTeamSlot>
   isBracketLocked: boolean
@@ -281,7 +281,10 @@ export function BracketSlotHistoryDrawer({
                         </>
                       ) : (
                         <>
-                          Your rail: {awayLabel} {slot.isNeutralSite ? 'vs' : '@'} {homeLabel}
+                          {targetPlayer.isCurrentUser
+                            ? 'Your rail'
+                            : `${targetPlayer.displayName}'s rail`}
+                          : {awayLabel} {slot.isNeutralSite ? 'vs' : '@'} {homeLabel}
                           {slot.awayTeamSource === 'actual' && slot.homeTeamSource === 'actual'
                             ? ' (actual matchup)'
                             : ' (projected path)'}
@@ -306,8 +309,8 @@ export function BracketSlotHistoryDrawer({
                     {mode === 'duel' ? (
                       <div className="grid gap-3 sm:grid-cols-2">
                         <PlayerHistoryCard
-                          displayName={viewerPlayer.displayName}
-                          isViewer
+                          displayName={targetPlayer.displayName}
+                          isViewer={targetPlayer.isCurrentUser}
                           currentTeamId={slot.currentPick?.teamId ?? null}
                           outcomeKind={slot.outcomeKind}
                           needsRepick={slot.needsRepick}
@@ -318,7 +321,7 @@ export function BracketSlotHistoryDrawer({
                         {opponentPlayer && slot.duelOpponent && (
                           <PlayerHistoryCard
                             displayName={opponentPlayer.displayName}
-                            isViewer={false}
+                            isViewer={opponentPlayer.isCurrentUser}
                             currentTeamId={slot.duelOpponent.currentPick?.teamId ?? null}
                             outcomeKind={slot.duelOpponent.outcomeKind}
                             needsRepick={slot.duelOpponent.needsRepick}

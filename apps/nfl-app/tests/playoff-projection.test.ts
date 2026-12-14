@@ -1034,4 +1034,117 @@ describe('playoff projection seeding and actual NFL deltas', () => {
       playoffStatus: 'unchanged_out',
     })
   })
+
+  test('ranks all 16 conference teams by pure overall record with NFL tiebreakers and conferenceRank deltas', async () => {
+    // Actual NFL (Week 1):
+    //   BUF 1-0, HOU 1-0, KC 0-1, MIA 0-1
+    // Vic's Picks (Weeks 2-5):
+    //   - BUF finishes 5-0 (AFC East #1, Playoff Seed #1, Conf #1)
+    //   - MIA finishes 4-1 (AFC East #2, Playoff Seed #5, Conf #2 — ahead of 3-2 / 2-2 div winners!)
+    //   - BAL finishes 3-1 (AFC North #1, Playoff Seed #2, Conf #3)
+    //   - KC  finishes 2-2 (AFC West #1, Playoff Seed #3, Conf #4 — beats HOU via H2H)
+    //   - HOU finishes 2-2 (AFC South #1, Playoff Seed #4, Conf #5 — lost H2H to KC)
+    await insertGames(client, [
+      // Week 1 actual results
+      {
+        id: '2026:1:BUF@MIA',
+        week: 1,
+        away: 'BUF',
+        home: 'MIA',
+        result: { winner: 'BUF', homeScore: 17, awayScore: 24 },
+      },
+      {
+        id: '2026:1:HOU@KC',
+        week: 1,
+        away: 'HOU',
+        home: 'KC',
+        result: { winner: 'HOU', homeScore: 14, awayScore: 21 },
+      },
+      {
+        id: '2026:1:BAL@CLE',
+        week: 1,
+        away: 'BAL',
+        home: 'CLE',
+        result: { winner: 'BAL', homeScore: 10, awayScore: 20 },
+      },
+
+      // Weeks 2-5 picks for Vic
+      { id: '2026:2:BUF@NE', week: 2, away: 'BUF', home: 'NE', winner: 'BUF' },
+      { id: '2026:3:BUF@NYJ', week: 3, away: 'BUF', home: 'NYJ', winner: 'BUF' },
+      { id: '2026:4:BUF@DAL', week: 4, away: 'BUF', home: 'DAL', winner: 'BUF' },
+      { id: '2026:5:BUF@NYG', week: 5, away: 'BUF', home: 'NYG', winner: 'BUF' },
+
+      { id: '2026:2:MIA@NE', week: 2, away: 'MIA', home: 'NE', winner: 'MIA' },
+      { id: '2026:3:MIA@NYJ', week: 3, away: 'MIA', home: 'NYJ', winner: 'MIA' },
+      { id: '2026:4:MIA@PHI', week: 4, away: 'MIA', home: 'PHI', winner: 'MIA' },
+      { id: '2026:5:MIA@WSH', week: 5, away: 'MIA', home: 'WSH', winner: 'MIA' },
+
+      { id: '2026:2:BAL@CIN', week: 2, away: 'BAL', home: 'CIN', winner: 'BAL' },
+      { id: '2026:3:BAL@PIT', week: 3, away: 'BAL', home: 'PIT', winner: 'BAL' },
+      { id: '2026:4:BAL@CHI', week: 4, away: 'BAL', home: 'CHI', winner: 'CHI' },
+
+      // KC & HOU both finish 2-2, KC beat HOU in Week 2 (Wait: HOU beat KC in Week 1, so let's give KC a 2-0 over HOU? No, make Week 1 HOU@IND and Week 2 KC@HOU so KC owns H2H!)
+      // Instead, Week 1 HOU beat KC, so HOU owns H2H over KC (1-0)!
+      { id: '2026:2:HOU@IND', week: 2, away: 'HOU', home: 'IND', winner: 'HOU' },
+      { id: '2026:3:HOU@DET', week: 3, away: 'HOU', home: 'DET', winner: 'DET' },
+      { id: '2026:4:HOU@GB', week: 4, away: 'HOU', home: 'GB', winner: 'GB' },
+
+      { id: '2026:2:KC@LV', week: 2, away: 'KC', home: 'LV', winner: 'KC' },
+      { id: '2026:3:KC@LAC', week: 3, away: 'KC', home: 'LAC', winner: 'KC' },
+      { id: '2026:4:KC@MIN', week: 4, away: 'KC', home: 'MIN', winner: 'MIN' },
+    ])
+
+    const actual = await loadProjectedStandings(client, {
+      leagueId: 'lg-1',
+      authCookie: VIC_COOKIE,
+      playerId: ACTUAL_STANDINGS_VIEW,
+    })
+    const vic = await loadProjectedStandings(client, {
+      leagueId: 'lg-1',
+      authCookie: VIC_COOKIE,
+    })
+    expect(actual.status).toBe('ready')
+    expect(vic.status).toBe('ready')
+    if (actual.status !== 'ready' || vic.status !== 'ready') return
+
+    const actualAfc = getConference(actual, 'AFC')
+    const vicAfc = getConference(vic, 'AFC')
+
+    expect(vicAfc.teams).toHaveLength(16)
+    expect(vicAfc.teams.map((t) => t.conferenceRank)).toEqual(
+      Array.from({ length: 16 }, (_, idx) => idx + 1),
+    )
+
+    // Pure record order: MIA (4-1, Wild Card Seed #5) ranks #2 in conference ahead of BAL (3-1, Seed #2), HOU (2-2, Seed #3), and KC (2-2, Seed #4)
+    expect(
+      vicAfc.teams.slice(0, 5).map((t) => ({
+        rank: t.conferenceRank,
+        teamId: t.teamId,
+        playoffSeed: t.playoffSeed,
+        reason: t.tiebreakerReason,
+      })),
+    ).toEqual([
+      { rank: 1, teamId: 'BUF', playoffSeed: 1, reason: null },
+      { rank: 2, teamId: 'MIA', playoffSeed: 5, reason: null },
+      { rank: 3, teamId: 'BAL', playoffSeed: 2, reason: null },
+      { rank: 4, teamId: 'HOU', playoffSeed: 3, reason: 'head_to_head' },
+      { rank: 5, teamId: 'KC', playoffSeed: 4, reason: 'head_to_head' },
+    ])
+
+    // Playoff projection still puts division winners 1-4 ahead of Wild Card MIA (#5)
+    expect(vicAfc.playoffSeeds.slice(0, 5).map((s) => s.teamId)).toEqual([
+      'BUF',
+      'BAL',
+      'HOU',
+      'KC',
+      'MIA',
+    ])
+
+    // Verify conferenceRank delta vs Actual NFL for MIA (0-1 in actual -> jumped up to #2 in Vic's projection)
+    const actualMia = actualAfc.teams.find((t) => t.teamId === 'MIA')!
+    const vicMia = vicAfc.teams.find((t) => t.teamId === 'MIA')!
+    expect(actualMia.conferenceRank).toBeGreaterThan(2)
+    expect(vicMia.delta.actualConferenceRank).toBe(actualMia.conferenceRank)
+    expect(vicMia.delta.conferenceRank).toBe(actualMia.conferenceRank - 2)
+  })
 })

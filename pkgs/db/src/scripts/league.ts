@@ -24,7 +24,7 @@ const launchDisplayNames: Record<LaunchUserSlug, string> = {
 }
 
 export const dbLaunchUsers: Record<LaunchUserSlug, NewUser> = {
-  vic: { id: LAUNCH_USER_IDS.vic, displayName: launchDisplayNames.vic },
+  vic: { id: LAUNCH_USER_IDS.vic, displayName: launchDisplayNames.vic, isAdmin: true },
   jesse: { id: LAUNCH_USER_IDS.jesse, displayName: launchDisplayNames.jesse },
   hector: { id: LAUNCH_USER_IDS.hector, displayName: launchDisplayNames.hector },
   kane: { id: LAUNCH_USER_IDS.kane, displayName: launchDisplayNames.kane },

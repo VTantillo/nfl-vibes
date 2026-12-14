@@ -60,10 +60,12 @@ export type TeamProjectionDelta = {
   losses: number
   ties: number
   divisionRank: number
+  conferenceRank: number
   playoffSeed: number | null
   playoffStatus: PlayoffStatusDelta
   actualRecord: TeamRecord
   actualDivisionRank: number
+  actualConferenceRank: number
   actualPlayoffSeed: number | null
 }
 
@@ -74,6 +76,7 @@ export type ProjectedDivisionTeam = {
   divisionId: string
   conference: ConferenceId
   divisionRank: number
+  conferenceRank: number
   playoffSeed: number | null
   isDivisionWinner: boolean
   record: TeamRecord
@@ -83,6 +86,27 @@ export type ProjectedDivisionTeam = {
   sos: number
   pickAffinity: PickAffinity
   actualPointDiff: number
+  tiebreakerReason: TiebreakerReason | null
+  unresolvedTie: boolean
+  delta: TeamProjectionDelta
+}
+
+export type ProjectedConferenceTeam = {
+  conferenceRank: number
+  teamId: string
+  shortName: string
+  fullName: string
+  divisionId: string
+  divisionName: string
+  conference: ConferenceId
+  divisionRank: number
+  playoffSeed: number | null
+  isDivisionWinner: boolean
+  record: TeamRecord
+  divisionRecord: TeamRecord
+  conferenceRecord: TeamRecord
+  sov: number
+  sos: number
   tiebreakerReason: TiebreakerReason | null
   unresolvedTie: boolean
   delta: TeamProjectionDelta
@@ -119,6 +143,7 @@ export type ProjectedConferenceStandings = {
   conference: ConferenceId
   divisions: Array<ProjectedDivisionStandings>
   playoffSeeds: Array<ProjectedPlayoffSeed>
+  teams: Array<ProjectedConferenceTeam>
 }
 
 export type ProjectionCoverage = {
@@ -613,6 +638,7 @@ function pickWildCardWinner(
 function makeZeroDelta(
   record: TeamRecord,
   divisionRank: number,
+  conferenceRank: number,
   playoffSeed: number | null,
 ): TeamProjectionDelta {
   return {
@@ -620,10 +646,12 @@ function makeZeroDelta(
     losses: 0,
     ties: 0,
     divisionRank: 0,
+    conferenceRank: 0,
     playoffSeed: playoffSeed !== null ? 0 : null,
     playoffStatus: playoffSeed !== null ? 'unchanged_in' : 'unchanged_out',
     actualRecord: record,
     actualDivisionRank: divisionRank,
+    actualConferenceRank: conferenceRank,
     actualPlayoffSeed: playoffSeed,
   }
 }
@@ -646,6 +674,7 @@ function diffAgainstActual(
     losses: projected.record.losses - actual.record.losses,
     ties: projected.record.ties - actual.record.ties,
     divisionRank: actual.divisionRank - projected.divisionRank,
+    conferenceRank: actual.conferenceRank - projected.conferenceRank,
     playoffSeed:
       projected.playoffSeed !== null && actual.playoffSeed !== null
         ? actual.playoffSeed - projected.playoffSeed
@@ -653,6 +682,7 @@ function diffAgainstActual(
     playoffStatus,
     actualRecord: actual.record,
     actualDivisionRank: actual.divisionRank,
+    actualConferenceRank: actual.conferenceRank,
     actualPlayoffSeed: actual.playoffSeed,
   }
 }
@@ -792,7 +822,7 @@ function seedConferencePlayoffs(
     const seed = idx + 1
     team.playoffSeed = seed
     team.isDivisionWinner = entry.isDivisionWinner
-    team.delta = makeZeroDelta(team.record, team.divisionRank, seed)
+    team.delta = makeZeroDelta(team.record, team.divisionRank, team.conferenceRank, seed)
 
     return {
       seed,
@@ -805,6 +835,98 @@ function seedConferencePlayoffs(
       isDivisionWinner: entry.isDivisionWinner,
       hasBye: seed === 1,
       record: team.record,
+      conferenceRecord: team.conferenceRecord,
+      sov: team.sov,
+      sos: team.sos,
+      tiebreakerReason: entry.tiebreakerReason,
+      unresolvedTie: entry.unresolvedTie,
+      delta: team.delta,
+    }
+  })
+}
+
+function rankConferenceStandings(
+  divisions: ReadonlyArray<ProjectedDivisionStandings>,
+  overallRecords: ReadonlyMap<string, MutableRecord>,
+  ctx: TeamComputationContext,
+  stickyDivisionOrderByDivisionId: ReadonlyMap<string, Array<string>>,
+): Array<ProjectedConferenceTeam> {
+  const divisionTeamsById = new Map<string, ProjectedDivisionTeam>()
+  const divisionNameById = new Map<string, string>()
+  const teamIds: Array<string> = []
+
+  for (const division of divisions) {
+    divisionNameById.set(division.divisionId, division.divisionName)
+    for (const team of division.teams) {
+      divisionTeamsById.set(team.teamId, team)
+      teamIds.push(team.teamId)
+    }
+  }
+
+  const sortedByOverall = teamIds.toSorted((a, b) => {
+    const ra = recordToRational(overallRecords.get(a) ?? emptyRecord())
+    const rb = recordToRational(overallRecords.get(b) ?? emptyRecord())
+    return compareRational(rb, ra) || (a < b ? -1 : a > b ? 1 : 0)
+  })
+
+  const rankedEntries: Array<{
+    teamId: string
+    tiebreakerReason: TiebreakerReason | null
+    unresolvedTie: boolean
+  }> = []
+
+  let i = 0
+  while (i < sortedByOverall.length) {
+    const groupStartRational = recordToRational(
+      overallRecords.get(sortedByOverall[i]!) ?? emptyRecord(),
+    )
+    let j = i + 1
+    while (
+      j < sortedByOverall.length &&
+      compareRational(
+        recordToRational(overallRecords.get(sortedByOverall[j]!) ?? emptyRecord()),
+        groupStartRational,
+      ) === 0
+    ) {
+      j += 1
+    }
+
+    const tiedGroup = sortedByOverall.slice(i, j)
+    if (tiedGroup.length === 1) {
+      rankedEntries.push({
+        teamId: tiedGroup[0]!,
+        tiebreakerReason: null,
+        unresolvedTie: false,
+      })
+    } else {
+      rankedEntries.push(
+        ...rankTiedGroup(tiedGroup, (remaining) =>
+          pickWildCardWinner(remaining, ctx, stickyDivisionOrderByDivisionId, divisionTeamsById),
+        ),
+      )
+    }
+    i = j
+  }
+
+  return rankedEntries.map((entry, idx) => {
+    const team = divisionTeamsById.get(entry.teamId)!
+    const conferenceRank = idx + 1
+    team.conferenceRank = conferenceRank
+    team.delta = makeZeroDelta(team.record, team.divisionRank, conferenceRank, team.playoffSeed)
+
+    return {
+      conferenceRank,
+      teamId: team.teamId,
+      shortName: team.shortName,
+      fullName: team.fullName,
+      divisionId: team.divisionId,
+      divisionName: divisionNameById.get(team.divisionId) ?? team.divisionId,
+      conference: team.conference,
+      divisionRank: team.divisionRank,
+      playoffSeed: team.playoffSeed,
+      isDivisionWinner: team.isDivisionWinner,
+      record: team.record,
+      divisionRecord: team.divisionRecord,
       conferenceRecord: team.conferenceRecord,
       sov: team.sov,
       sos: team.sos,
@@ -1030,6 +1152,7 @@ export function computeProjectedStandings(input: ProjectionInput): ProjectedStan
         divisionId: meta.divisionId,
         conference: meta.conference,
         divisionRank: index + 1,
+        conferenceRank: 0,
         playoffSeed: null,
         isDivisionWinner: index === 0,
         record: overall,
@@ -1045,7 +1168,7 @@ export function computeProjectedStandings(input: ProjectionInput): ProjectedStan
         actualPointDiff: actualPointDiffByTeam.get(entry.teamId) ?? 0,
         tiebreakerReason: entry.tiebreakerReason,
         unresolvedTie: entry.unresolvedTie,
-        delta: makeZeroDelta(overall, index + 1, null),
+        delta: makeZeroDelta(overall, index + 1, 0, null),
       }
     })
 
@@ -1077,10 +1200,24 @@ export function computeProjectedStandings(input: ProjectionInput): ProjectedStan
       ctx,
       stickyDivisionOrderByDivisionId,
     )
+    const teams = rankConferenceStandings(
+      divisions,
+      overallRecords,
+      ctx,
+      stickyDivisionOrderByDivisionId,
+    )
+    const deltaByTeamId = new Map(
+      divisions.flatMap((div) => div.teams.map((team) => [team.teamId, team.delta] as const)),
+    )
+    const syncedPlayoffSeeds = playoffSeeds.map((seed) => ({
+      ...seed,
+      delta: deltaByTeamId.get(seed.teamId) ?? seed.delta,
+    }))
     return {
       conference,
       divisions,
-      playoffSeeds,
+      playoffSeeds: syncedPlayoffSeeds,
+      teams,
     }
   })
 
@@ -1126,10 +1263,16 @@ export function attachActualDeltas(
       delta: deltaByTeamId.get(seed.teamId) ?? seed.delta,
     }))
 
+    const teams = conf.teams.map((team) => ({
+      ...team,
+      delta: deltaByTeamId.get(team.teamId) ?? team.delta,
+    }))
+
     return {
       ...conf,
       divisions,
       playoffSeeds,
+      teams,
     }
   })
 

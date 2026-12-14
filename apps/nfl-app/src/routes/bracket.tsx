@@ -50,14 +50,16 @@ import { cn } from '@/lib/utils'
 type BracketCompareMode = 'duel' | 'league'
 
 const bracketSearchSchema = z.object({
+  player: z.string().min(1).optional().catch(undefined),
   mode: z.enum(['duel', 'league']).optional().catch(undefined),
   opponent: z.string().min(1).optional().catch(undefined),
 })
 
 const loadBracketServerFn = createServerFn({ method: 'GET' })
-  .validator((input: { opponentId?: string }) =>
+  .validator((input: { playerId?: string; opponentId?: string }) =>
     z
       .object({
+        playerId: z.string().min(1).optional(),
         opponentId: z.string().min(1).optional(),
       })
       .parse(input),
@@ -65,6 +67,7 @@ const loadBracketServerFn = createServerFn({ method: 'GET' })
   .handler(async ({ data }) => {
     return loadProjectedBracket(db, {
       authCookie: readAuthCookie(),
+      playerId: data.playerId,
       opponentId: data.opponentId,
     })
   })
@@ -90,9 +93,11 @@ const saveBracketPickServerFn = createServerFn({ method: 'POST' })
 
 export const Route = createFileRoute('/bracket')({
   validateSearch: bracketSearchSchema,
-  loaderDeps: ({ search }) => ({ opponentId: search.opponent }),
+  loaderDeps: ({ search }) => ({ playerId: search.player, opponentId: search.opponent }),
   loader: async ({ deps }) => {
-    return loadBracketServerFn({ data: { opponentId: deps.opponentId } })
+    return loadBracketServerFn({
+      data: { playerId: deps.playerId, opponentId: deps.opponentId },
+    })
   },
   component: BracketRouteComponent,
 })
@@ -165,6 +170,10 @@ function useBracketLockCountdown(lockAt: number | null, serverIsLocked: boolean)
     countdown: !isLocked && remainingMs !== null ? formatCountdown(remainingMs) : null,
     formatted: formatLockInstant(lockAt),
   }
+}
+
+function formatPlayerLabel(player: { displayName: string; isCurrentUser: boolean }): string {
+  return player.isCurrentUser ? `${player.displayName} (you)` : player.displayName
 }
 
 function formatRecordWla(record: BracketRecordTotals, absentOverride?: number): string {
@@ -377,9 +386,11 @@ function BracketTeamButton({
 function BracketSlotStatusBadge({
   slot,
   isBracketLocked,
+  targetPlayerLabel,
 }: {
   slot: BracketSlotView
   isBracketLocked: boolean
+  targetPlayerLabel: string
 }) {
   if (slot.outcomeKind === 'win') {
     return (
@@ -418,7 +429,7 @@ function BracketSlotStatusBadge({
   if (slot.currentPick) {
     return (
       <span className="text-muted-foreground inline-flex items-center gap-1 font-mono text-[10px] font-semibold">
-        You: {slot.currentPick.teamId}
+        {targetPlayerLabel}: {slot.currentPick.teamId}
         {slot.currentPick.isAdminReplaced && <AdminReplacedPencil />}
       </span>
     )
@@ -495,9 +506,11 @@ function SlotDuelFooter({
 function SlotLeagueFooter({
   slot,
   isBracketLocked,
+  targetPlayerLabel,
 }: {
   slot: BracketSlotView
   isBracketLocked: boolean
+  targetPlayerLabel: string
 }) {
   const breakdown = slot.leagueBreakdown
   const totalPlayers = breakdown.playerPicks.length
@@ -548,7 +561,9 @@ function SlotLeagueFooter({
                       </span>
                     )}
                     {tc.includesViewer && (
-                      <span className="text-primary text-[9px] font-semibold">You</span>
+                      <span className="text-primary text-[9px] font-semibold">
+                        {targetPlayerLabel}
+                      </span>
                     )}
                   </span>
                   <span className="text-muted-foreground tabular-nums">{tc.count}</span>
@@ -591,6 +606,7 @@ function BracketSlotCard({
   canEdit,
   isBracketLocked,
   isSaving,
+  targetPlayerLabel,
   playoffTeamsById,
   historyDrawer,
   onPick,
@@ -600,6 +616,7 @@ function BracketSlotCard({
   canEdit: boolean
   isBracketLocked: boolean
   isSaving: boolean
+  targetPlayerLabel: string
   playoffTeamsById: Record<string, BracketTeamSlot>
   historyDrawer: ReturnType<typeof createDrawerController<string>>
   onPick: (slot: BracketSlotView, teamId: string) => void
@@ -644,7 +661,11 @@ function BracketSlotCard({
         <h3 className="text-muted-foreground font-mono text-[10px] font-semibold tracking-[0.11em] uppercase">
           {formatShortSlotHeading(slot)}
         </h3>
-        <BracketSlotStatusBadge slot={slot} isBracketLocked={isBracketLocked} />
+        <BracketSlotStatusBadge
+          slot={slot}
+          isBracketLocked={isBracketLocked}
+          targetPlayerLabel={targetPlayerLabel}
+        />
       </div>
 
       <div className="flex flex-col gap-1">
@@ -738,7 +759,11 @@ function BracketSlotCard({
       {mode === 'duel' ? (
         <SlotDuelFooter slot={slot} isBracketLocked={isBracketLocked} />
       ) : (
-        <SlotLeagueFooter slot={slot} isBracketLocked={isBracketLocked} />
+        <SlotLeagueFooter
+          slot={slot}
+          isBracketLocked={isBracketLocked}
+          targetPlayerLabel={targetPlayerLabel}
+        />
       )}
 
       <DrawerTrigger
@@ -781,11 +806,13 @@ function BracketView({
   data,
   mode,
   onChangeMode,
+  onSelectPlayer,
   onSelectOpponent,
 }: {
   data: ReadyBracketData
   mode: BracketCompareMode
   onChangeMode: (nextMode: BracketCompareMode) => void
+  onSelectPlayer: (playerId: string) => void
   onSelectOpponent: (opponentId: string) => void
 }) {
   const router = useRouter()
@@ -796,6 +823,31 @@ function BracketView({
   } | null>(null)
   const [historyDrawer] = useState(() => createDrawerController<string>())
   const [activeRoundIndex, setActiveRoundIndex] = useState(0)
+
+  const currentPlayerId = data.targetPlayer.id
+  const [pendingPlayerId, setPendingPlayerId] = useState<string | null>(null)
+  const [lastPropPlayerId, setLastPropPlayerId] = useState(currentPlayerId)
+  if (currentPlayerId !== lastPropPlayerId) {
+    setLastPropPlayerId(currentPlayerId)
+    setPendingPlayerId(null)
+  }
+
+  const playerItems = useMemo(
+    () =>
+      data.players.map((player) => ({
+        value: player.id,
+        label: formatPlayerLabel(player),
+      })),
+    [data.players],
+  )
+
+  const activePlayerValue =
+    pendingPlayerId !== null && playerItems.some((item) => item.value === pendingPlayerId)
+      ? pendingPlayerId
+      : currentPlayerId
+
+  const isViewingSelf = data.targetPlayer.id === data.viewerPlayer.id
+  const targetPlayerLabel = isViewingSelf ? 'You' : data.targetPlayer.displayName
 
   const bracketScrollRef = useRef<HTMLDivElement>(null)
   const roundHeaderRefs = useRef<Array<HTMLHeadingElement | null>>([null, null, null, null])
@@ -818,7 +870,7 @@ function BracketView({
     return map
   }, [data.players, data.slots, data.isBracketLocked, lockState.isLocked])
   const displayedAbsent =
-    displayedAbsentByPlayerId.get(data.viewerPlayer.id) ?? data.postseasonRecord.absent
+    displayedAbsentByPlayerId.get(data.targetPlayer.id) ?? data.postseasonRecord.absent
 
   const resolvedOpponentId = data.opponentPlayer?.id ?? null
   const [prevResolvedOpponentId, setPrevResolvedOpponentId] = useState<string | null>(
@@ -831,8 +883,8 @@ function BracketView({
   }
 
   const otherPlayers = useMemo(
-    () => data.players.filter((p) => p.id !== data.viewerPlayer.id),
-    [data.players, data.viewerPlayer.id],
+    () => data.players.filter((p) => p.id !== data.targetPlayer.id),
+    [data.players, data.targetPlayer.id],
   )
 
   const slotsByGameId = useMemo(
@@ -982,7 +1034,45 @@ function BracketView({
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
+            <Field className="flex flex-row items-center gap-2">
+              <FieldLabel className="text-muted-foreground font-mono text-xs font-semibold tracking-[0.12em] uppercase">
+                View
+              </FieldLabel>
+              <Select
+                items={playerItems}
+                value={activePlayerValue}
+                onValueChange={(next) => {
+                  if (!next) return
+                  setPendingPlayerId(next)
+                  onSelectPlayer(next)
+                }}
+              >
+                <SelectTrigger className="border-input bg-background text-foreground inline-flex h-9 min-w-44 items-center justify-between gap-2 border px-3 text-xs font-semibold">
+                  <SelectValue />
+                  <ChevronDown
+                    className="text-muted-foreground size-3.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                </SelectTrigger>
+                <SelectContent className="border-border bg-popover text-popover-foreground z-50 max-h-72 overflow-y-auto border p-1 shadow-md">
+                  {playerItems.map((item) => (
+                    <SelectItem
+                      key={item.value}
+                      value={item.value}
+                      label={item.label}
+                      className="data-highlighted:bg-accent data-highlighted:text-accent-foreground flex cursor-default items-center justify-between gap-3 px-2.5 py-1.5 text-xs"
+                    >
+                      <span className="font-medium">{item.label}</span>
+                      <SelectItemIndicator>
+                        <Check className="size-3.5" aria-hidden="true" />
+                      </SelectItemIndicator>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Field>
+
             <SegmentedControl
               aria-label="Bracket comparison mode"
               value={mode}
@@ -1016,7 +1106,7 @@ function BracketView({
               <>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-muted-foreground font-mono text-[10px] font-bold tracking-widest uppercase">
-                    {data.viewerPlayer.displayName} vs
+                    {data.targetPlayer.displayName} vs
                   </span>
                   <SegmentedControl
                     aria-label="Select friend for Duel comparison"
@@ -1063,8 +1153,8 @@ function BracketView({
                     <span>{data.duelAgreementCount} agreed</span>
                     <span>·</span>
                     <span>
-                      Your projected path supplies the bracket rails;{' '}
-                      {data.opponentPlayer.displayName}
+                      {isViewingSelf ? 'Your' : `${data.targetPlayer.displayName}'s`} projected path
+                      supplies the bracket rails; {data.opponentPlayer.displayName}
                       &apos;s Picks appear inside each slot.
                     </span>
                   </p>
@@ -1093,7 +1183,8 @@ function BracketView({
                 )}
               </div>
               <span className="text-muted-foreground">
-                Your projected path supplies the rails; counts show the full League per slot.
+                {isViewingSelf ? 'Your' : `${data.targetPlayer.displayName}'s`} projected path
+                supplies the rails; counts show the full League per slot.
               </span>
             </div>
 
@@ -1107,7 +1198,7 @@ function BracketView({
                     key={p.id}
                     className={cn(
                       'border-border bg-background inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[11px] tabular-nums',
-                      p.isCurrentUser && 'border-foreground/40 font-semibold',
+                      p.id === data.targetPlayer.id && 'border-foreground/40 font-semibold',
                     )}
                   >
                     <span>
@@ -1179,12 +1270,14 @@ function BracketView({
             <div className="flex flex-wrap items-center gap-1.5">
               {data.leagueRepickAlarms.map((alarm) => {
                 const isSelf = alarm.playerId === data.viewerPlayer.id
-                return isSelf ? (
+                const isTarget = alarm.playerId === data.targetPlayer.id
+                return isTarget ? (
                   <span
                     key={alarm.playerId}
                     className="border border-amber-600/50 bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 dark:text-amber-200"
                   >
-                    You owe {alarm.repickCount} {alarm.repickCount === 1 ? 'pick' : 'picks'}
+                    {isSelf ? 'You owe' : `${alarm.displayName} owes`} {alarm.repickCount}{' '}
+                    {alarm.repickCount === 1 ? 'pick' : 'picks'}
                   </span>
                 ) : (
                   <button
@@ -1201,7 +1294,7 @@ function BracketView({
                         'border-amber-600 bg-amber-500/20',
                     )}
                   >
-                    {alarm.displayName} owes {alarm.repickCount}{' '}
+                    {isSelf ? 'You owe' : `${alarm.displayName} owes`} {alarm.repickCount}{' '}
                     {alarm.repickCount === 1 ? 'pick' : 'picks'}
                   </button>
                 )
@@ -1296,6 +1389,7 @@ function BracketView({
                         canEdit={data.canEdit && !lockState.isLocked}
                         isBracketLocked={lockState.isLocked}
                         isSaving={savingGameId === slot.gameId}
+                        targetPlayerLabel={targetPlayerLabel}
                         playoffTeamsById={data.playoffTeamsById}
                         historyDrawer={historyDrawer}
                         onPick={handlePick}
@@ -1312,6 +1406,7 @@ function BracketView({
                         canEdit={data.canEdit && !lockState.isLocked}
                         isBracketLocked={lockState.isLocked}
                         isSaving={savingGameId === slot.gameId}
+                        targetPlayerLabel={targetPlayerLabel}
                         playoffTeamsById={data.playoffTeamsById}
                         historyDrawer={historyDrawer}
                         onPick={handlePick}
@@ -1327,6 +1422,7 @@ function BracketView({
                         canEdit={data.canEdit && !lockState.isLocked}
                         isBracketLocked={lockState.isLocked}
                         isSaving={savingGameId === afcConf.gameId}
+                        targetPlayerLabel={targetPlayerLabel}
                         playoffTeamsById={data.playoffTeamsById}
                         historyDrawer={historyDrawer}
                         onPick={handlePick}
@@ -1350,6 +1446,7 @@ function BracketView({
                         canEdit={data.canEdit && !lockState.isLocked}
                         isBracketLocked={lockState.isLocked}
                         isSaving={savingGameId === slot.gameId}
+                        targetPlayerLabel={targetPlayerLabel}
                         playoffTeamsById={data.playoffTeamsById}
                         historyDrawer={historyDrawer}
                         onPick={handlePick}
@@ -1366,6 +1463,7 @@ function BracketView({
                         canEdit={data.canEdit && !lockState.isLocked}
                         isBracketLocked={lockState.isLocked}
                         isSaving={savingGameId === slot.gameId}
+                        targetPlayerLabel={targetPlayerLabel}
                         playoffTeamsById={data.playoffTeamsById}
                         historyDrawer={historyDrawer}
                         onPick={handlePick}
@@ -1381,6 +1479,7 @@ function BracketView({
                         canEdit={data.canEdit && !lockState.isLocked}
                         isBracketLocked={lockState.isLocked}
                         isSaving={savingGameId === nfcConf.gameId}
+                        targetPlayerLabel={targetPlayerLabel}
                         playoffTeamsById={data.playoffTeamsById}
                         historyDrawer={historyDrawer}
                         onPick={handlePick}
@@ -1401,6 +1500,7 @@ function BracketView({
                   canEdit={data.canEdit && !lockState.isLocked}
                   isBracketLocked={lockState.isLocked}
                   isSaving={savingGameId === superBowl.gameId}
+                  targetPlayerLabel={targetPlayerLabel}
                   playoffTeamsById={data.playoffTeamsById}
                   historyDrawer={historyDrawer}
                   onPick={handlePick}
@@ -1419,8 +1519,9 @@ function BracketView({
           >
             <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
             <span>
-              {data.repickCount} {data.repickCount === 1 ? 'Matchup' : 'Matchups'} changed before
-              Bracket Lock — re-pick highlighted slots when ready.
+              {isViewingSelf
+                ? `${data.repickCount} ${data.repickCount === 1 ? 'Matchup' : 'Matchups'} changed before Bracket Lock — re-pick highlighted slots when ready.`
+                : `${data.targetPlayer.displayName} has ${data.repickCount} ${data.repickCount === 1 ? 'Matchup' : 'Matchups'} that changed before Bracket Lock.`}
             </span>
           </aside>
         )}
@@ -1446,7 +1547,7 @@ function BracketView({
         controller={historyDrawer}
         mode={mode}
         slotsByGameId={slotsByGameId}
-        viewerPlayer={data.viewerPlayer}
+        targetPlayer={data.targetPlayer}
         opponentPlayer={data.opponentPlayer}
         playoffTeamsById={data.playoffTeamsById}
         isBracketLocked={lockState.isLocked}
@@ -1496,6 +1597,16 @@ function BracketRouteComponent() {
         setMode(nextMode)
         void navigate({
           search: (prev) => ({ ...prev, mode: nextMode }),
+          replace: true,
+        })
+      }}
+      onSelectPlayer={(playerId) => {
+        void navigate({
+          search: (prev) => ({
+            ...prev,
+            player: playerId,
+            opponent: prev.opponent === playerId ? undefined : prev.opponent,
+          }),
           replace: true,
         })
       }}

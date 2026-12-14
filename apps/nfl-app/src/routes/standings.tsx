@@ -347,6 +347,119 @@ function PlayoffProjectionCard({
   )
 }
 
+function ConferenceTableCard({
+  conference,
+  showDeltas,
+  tiebreakTooltip,
+}: {
+  conference: ProjectedConferenceStandings
+  showDeltas: boolean
+  tiebreakTooltip: ReturnType<typeof createTooltipController<TiebreakTooltipPayload>>
+}) {
+  return (
+    <section
+      aria-label={`${conference.conference} Conference Standings`}
+      className="border-border bg-card text-card-foreground border"
+    >
+      <div className="border-border bg-muted/35 flex items-center justify-between border-b px-3.5 py-2.5">
+        <h3 className="font-heading text-sm font-bold tracking-wide uppercase">
+          {conference.conference} Standings
+        </h3>
+        <span className="text-muted-foreground font-mono text-[10px] font-semibold tracking-[0.14em] uppercase">
+          1–{conference.teams.length}
+        </span>
+      </div>
+
+      <table className="w-full border-collapse text-xs">
+        <thead>
+          <tr className="border-border text-muted-foreground border-b font-mono text-[10px] uppercase">
+            <th scope="col" className="w-7 py-2 pl-3 text-left font-semibold">
+              #
+            </th>
+            <th scope="col" className="py-2 pr-2 text-left font-semibold">
+              Team
+            </th>
+            <th scope="col" className="px-2 py-2 text-right font-semibold">
+              W-L-T
+            </th>
+            <th scope="col" className="px-2 py-2 text-right font-semibold">
+              PCT
+            </th>
+            <th scope="col" className="hidden px-2 py-2 text-right font-semibold sm:table-cell">
+              DIV
+            </th>
+            <th scope="col" className="hidden px-2 py-2 text-right font-semibold sm:table-cell">
+              CONF
+            </th>
+            <th scope="col" className="py-2 pr-3 pl-2 text-right font-semibold">
+              Tiebreak
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-border/70 divide-y">
+          {conference.teams.map((team) => {
+            const recordDelta = showDeltas ? formatRecordDelta(team.delta) : null
+            return (
+              <tr
+                key={team.teamId}
+                className={cn('transition-colors', team.conferenceRank === 1 && 'bg-primary/5')}
+              >
+                <td className="py-2.5 pl-3 font-mono font-bold tabular-nums">
+                  <span className="inline-flex items-center gap-1">
+                    <span>{team.conferenceRank}</span>
+                    {showDeltas && (
+                      <RankDeltaBadge
+                        value={team.delta.conferenceRank}
+                        label={
+                          team.delta.conferenceRank > 0
+                            ? `Up ${team.delta.conferenceRank} in conference vs Actual NFL`
+                            : `Down ${Math.abs(team.delta.conferenceRank)} in conference vs Actual NFL`
+                        }
+                      />
+                    )}
+                  </span>
+                </td>
+                <td className="py-2.5 pr-2">
+                  <span className="inline-flex flex-wrap items-center gap-1.5">
+                    <span className="font-mono font-bold">{team.teamId}</span>
+                    <span className="text-muted-foreground hidden truncate sm:inline">
+                      {team.shortName}
+                    </span>
+                    {team.playoffSeed !== null && (
+                      <span className="border-border bg-muted text-muted-foreground border px-1 py-0.5 font-mono text-[9px] font-semibold tabular-nums">
+                        #{team.playoffSeed}
+                      </span>
+                    )}
+                    {showDeltas && <PlayoffStatusBadge delta={team.delta} />}
+                  </span>
+                </td>
+                <td className="px-2 py-2.5 text-right font-mono tabular-nums">
+                  <span className="font-semibold">{formatWlt(team.record)}</span>
+                  {recordDelta && (
+                    <span className="text-muted-foreground ml-1 text-[10px]">({recordDelta})</span>
+                  )}
+                </td>
+                <td className="text-muted-foreground px-2 py-2.5 text-right font-mono tabular-nums">
+                  {formatPct(team.record.winPct)}
+                </td>
+                <td className="text-muted-foreground hidden px-2 py-2.5 text-right font-mono tabular-nums sm:table-cell">
+                  {formatWlt(team.divisionRecord)}
+                </td>
+                <td className="text-muted-foreground hidden px-2 py-2.5 text-right font-mono tabular-nums sm:table-cell">
+                  {formatWlt(team.conferenceRecord)}
+                </td>
+                <td className="py-2.5 pr-3 pl-2 text-right">
+                  <TiebreakerCell payload={team} controller={tiebreakTooltip} />
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </section>
+  )
+}
+
 function DivisionTableCard({
   division,
   showDeltas,
@@ -503,6 +616,7 @@ function ProjectedStandingsView({
       data.conferences.some(
         (conf) =>
           conf.playoffSeeds.some((seed) => seed.unresolvedTie) ||
+          conf.teams.some((team) => team.unresolvedTie) ||
           conf.divisions.some((div) => div.teams.some((team) => team.unresolvedTie)),
       ),
     [data.conferences],
@@ -606,6 +720,27 @@ function ProjectedStandingsView({
         </div>
       </section>
 
+      <section aria-label="Conference Standings" className="mt-8">
+        <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-foreground font-mono text-xs font-bold tracking-[0.18em] uppercase">
+            {data.mode === 'actual' ? 'Actual Conference Standings' : 'Conference Standings'}
+          </h2>
+          <span className="text-muted-foreground font-mono text-[10px] uppercase">
+            Ordered by overall record · NFL tiebreakers
+          </span>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          {data.conferences.map((conf) => (
+            <ConferenceTableCard
+              key={conf.conference}
+              conference={conf}
+              showDeltas={showDeltas}
+              tiebreakTooltip={tiebreakTooltip}
+            />
+          ))}
+        </div>
+      </section>
+
       <div className="mt-8 space-y-8">
         {data.conferences.map((conf) => (
           <section key={conf.conference} aria-label={`${conf.conference} divisions`}>
@@ -644,10 +779,10 @@ function ProjectedStandingsView({
             aria-hidden="true"
           />
           <p>
-            Amber tiebreak badges mark division ranks or playoff seeds that remained equal through
-            Strength of Schedule. Because winner-only Picks do not fabricate score margins or
-            touchdowns, those ties are ordered deterministically by Season Pick Affinity, actual NFL
-            point differential, then ascending Team abbreviation.
+            Amber tiebreak badges mark division ranks, conference ranks, or playoff seeds that
+            remained equal through Strength of Schedule. Because winner-only Picks do not fabricate
+            score margins or touchdowns, those ties are ordered deterministically by Season Pick
+            Affinity, actual NFL point differential, then ascending Team abbreviation.
           </p>
         </aside>
       )}

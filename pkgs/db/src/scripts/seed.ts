@@ -51,8 +51,6 @@ export async function seedBase(
   await tx.insert(dbRefGame).values(dbGames).run()
   await tx.insert(dbRefGame).values(dbPostSeasonGames).run()
 
-  // await tx.insert(dbGameResult).values(dbGameResults).run()
-
   await tx
     .insert(dbUser)
     .values(launchUserSlugs.map((slug) => dbLaunchUsers[slug]))
