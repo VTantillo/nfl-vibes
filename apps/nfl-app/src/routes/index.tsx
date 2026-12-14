@@ -36,6 +36,7 @@ import { Check, ChevronDown, Trophy, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 
+import { AdminReplacedPencil } from '@/components/admin-replaced-pencil'
 import { readAuthCookie } from '@/lib/auth-cookie'
 import { db } from '@/lib/db'
 import {
@@ -294,8 +295,9 @@ function GameComparisonList({
                   <span className="text-muted-foreground w-21 shrink-0 font-mono tabular-nums">
                     {matchup}
                   </span>
-                  <span className="bg-muted text-foreground inline-flex min-w-12 shrink-0 items-center justify-center px-1.5 py-0.5 font-mono font-semibold tabular-nums">
+                  <span className="bg-muted text-foreground inline-flex min-w-12 shrink-0 items-center justify-center gap-1 px-1.5 py-0.5 font-mono font-semibold tabular-nums">
                     {outcome.pickedTeamId ?? '—'}
+                    {outcome.isAdminReplaced && <AdminReplacedPencil />}
                   </span>
                   <OutcomeMark kind={outcome.kind} />
                   <span className="text-muted-foreground min-w-0 flex-1 truncate tabular-nums">

@@ -310,7 +310,7 @@ describe('league leaderboard read model', () => {
       accuracy: null,
     })
     expect(vicW1.outcomes).toEqual([
-      { gameId: '2026:1:BUF@KC', pickedTeamId: null, kind: 'unpicked' },
+      { gameId: '2026:1:BUF@KC', pickedTeamId: null, kind: 'unpicked', isAdminReplaced: false },
     ])
 
     const lockedUnplayed = await loadLeagueLeaderboard(client, {

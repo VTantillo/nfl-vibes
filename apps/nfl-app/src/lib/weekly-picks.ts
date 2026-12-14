@@ -2,15 +2,19 @@ import type { Client, Transaction } from '@libsql/client'
 
 import { cascadePostseasonPicksAfterRegularSeasonSave } from './bracket'
 import { loadLeagueSession } from './league-session'
-import { createUlid, errorMatches, MAX_BUSY_RETRIES } from './pick-write-utils'
+import { isAdministratorReplacementReason } from './pick-history'
+import {
+  errorMatches,
+  MAX_BUSY_RETRIES,
+  PickWriteConflictError,
+  writePickRevisionInTx,
+} from './pick-write-utils'
 import getLeagueCurrentPicks from './queries/get-league-current-picks.sql'
 import getLeaguePickContext from './queries/get-league-pick-context.sql'
 import getLeaguePlayers from './queries/get-league-players.sql'
 import getPlayerSeasonCurrentPicks from './queries/get-player-season-current-picks.sql'
 import getPlayerWeekCurrentPicks from './queries/get-player-week-current-picks.sql'
 import getWeeklyPickGames from './queries/get-weekly-pick-games.sql'
-import insertPickRevision from './queries/insert-pick-revision.sql'
-import invalidatePickRevision from './queries/invalidate-pick-revision.sql'
 import {
   deriveCurrentWeek,
   evaluateWeekEditability,
@@ -29,6 +33,7 @@ export type WeeklyPickCurrentPick = {
   pickId: string
   teamId: string
   createdAt: number
+  isAdminReplaced: boolean
 }
 
 export type WeeklyPickGame = {
@@ -65,6 +70,7 @@ export type LeaguePlayerWeekPicks = {
   isOwner: boolean
   isCurrentUser: boolean
   picksByGameId: Record<string, string>
+  adminReplacedGameIds: Array<string>
 }
 
 export type WeeklyPicksResult =
@@ -266,8 +272,11 @@ export async function loadWeeklyPicks(
 
   const currentPlayerPicksByGame = new Map<string, WeeklyPickCurrentPick>()
   const leaguePicksByPlayer = new Map<string, Record<string, string>>()
+  const adminReplacedByPlayer = new Map<string, Set<string>>()
 
   for (const row of pickRows) {
+    const isAdminReplaced = isAdministratorReplacementReason(row.prior_invalidated_reason)
+
     let playerMap = leaguePicksByPlayer.get(row.player_id)
     if (!playerMap) {
       playerMap = {}
@@ -275,11 +284,21 @@ export async function loadWeeklyPicks(
     }
     playerMap[row.game_id] = row.team_id
 
+    if (isAdminReplaced) {
+      let replacedSet = adminReplacedByPlayer.get(row.player_id)
+      if (!replacedSet) {
+        replacedSet = new Set()
+        adminReplacedByPlayer.set(row.player_id, replacedSet)
+      }
+      replacedSet.add(row.game_id)
+    }
+
     if (row.player_id === contextRow.player_id) {
       currentPlayerPicksByGame.set(row.game_id, {
         pickId: row.pick_id,
         teamId: row.team_id,
         createdAt: Number(row.created_at),
+        isAdminReplaced,
       })
     }
   }
@@ -357,10 +376,17 @@ export async function loadWeeklyPicks(
   const selectedGameIds = new Set(games.map((g) => g.gameId))
   const leaguePicks: Array<LeaguePlayerWeekPicks> = playerRows.map((row) => {
     const allPlayerPicks = leaguePicksByPlayer.get(row.player_id) ?? {}
+    const playerAdminReplaced = adminReplacedByPlayer.get(row.player_id)
     const weekPicks: Record<string, string> = {}
+    const adminReplacedGameIds: Array<string> = []
     for (const gameId of selectedGameIds) {
       const picked = allPlayerPicks[gameId]
-      if (picked) weekPicks[gameId] = picked
+      if (picked) {
+        weekPicks[gameId] = picked
+        if (playerAdminReplaced?.has(gameId)) {
+          adminReplacedGameIds.push(gameId)
+        }
+      }
     }
 
     return {
@@ -370,6 +396,7 @@ export async function loadWeeklyPicks(
       isOwner: Boolean(row.is_owner),
       isCurrentUser: row.user_id === session.currentUser.id,
       picksByGameId: weekPicks,
+      adminReplacedGameIds,
     }
   })
 
@@ -420,13 +447,6 @@ export type SaveWeeklyPicksResult =
       insertedCount: number
       replacedCount: number
     }
-
-class PickConflictError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'PickConflictError'
-  }
-}
 
 export async function saveWeeklyPicks(
   db: Client,
@@ -547,48 +567,24 @@ export async function saveWeeklyPicks(
 
       for (const entry of validatedPicks) {
         const existing = existingByGameId.get(entry.gameId)
-
-        if (entry.expectedCurrentPickId !== null) {
-          if (existing && existing.pick_id === entry.expectedCurrentPickId) {
-            if (existing.team_id === entry.teamId) {
-              continue
-            }
-          }
-
-          const invalidated = await invalidatePickRevision.run(tx, {
-            invalidated_at: savedAt,
-            invalidated_reason: 'player_changed_pick',
-            pick_id: entry.expectedCurrentPickId,
-            player_id: contextRow.player_id,
-            game_id: entry.gameId,
-          })
-
-          if (!invalidated) {
-            throw new PickConflictError(
-              `Your Pick for ${entry.gameId} changed in another session. Refresh and try again.`,
-            )
-          }
-        }
-
-        const insertRes = await insertPickRevision.try(tx, {
-          id: createUlid(now.getTime()),
-          player_id: contextRow.player_id,
-          game_id: entry.gameId,
-          team_id: entry.teamId,
-          created_at: savedAt,
+        const writeRes = await writePickRevisionInTx(tx, {
+          playerId: contextRow.player_id,
+          gameId: entry.gameId,
+          teamId: entry.teamId,
+          expectedCurrentPickId: entry.expectedCurrentPickId,
+          existingCurrentPick: existing
+            ? { pickId: existing.pick_id, teamId: existing.team_id }
+            : null,
+          replacementReason: 'player_changed_pick',
+          savedAt,
+          ulidTimestampMs: now.getTime(),
+          conflictLabel: entry.gameId,
         })
 
-        if (insertRes.error) {
-          if (insertRes.error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-            throw new PickConflictError(
-              `Conflicting Pick write for ${entry.gameId}. Refresh and try again.`,
-            )
-          }
-          throw insertRes.error
-        }
+        if (writeRes.action === 'noop') continue
 
         afterRegularPicks.set(entry.gameId, entry.teamId)
-        if (entry.expectedCurrentPickId !== null) replacedCount++
+        if (writeRes.action === 'replaced') replacedCount++
         else insertedCount++
       }
 
@@ -620,7 +616,7 @@ export async function saveWeeklyPicks(
         }
       }
 
-      if (error instanceof PickConflictError) {
+      if (error instanceof PickWriteConflictError) {
         return { status: 'conflict', message: error.message }
       }
 

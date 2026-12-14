@@ -30,6 +30,7 @@ export type BracketCurrentPick = {
   pickId: string
   teamId: string
   createdAt: number
+  isAdminReplaced?: boolean
 }
 
 export type BracketGameResult = {

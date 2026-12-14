@@ -29,6 +29,7 @@ import {
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
+import { AdminReplacedPencil } from '@/components/admin-replaced-pencil'
 import { BracketSlotHistoryDrawer } from '@/components/bracket-compare-sheet'
 import { readAuthCookie } from '@/lib/auth-cookie'
 import {
@@ -388,6 +389,7 @@ function BracketSlotStatusBadge({
       >
         <Check className="size-3 shrink-0" aria-hidden="true" />
         {slot.currentPick?.teamId}
+        {slot.currentPick?.isAdminReplaced && <AdminReplacedPencil />}
       </span>
     )
   }
@@ -399,6 +401,7 @@ function BracketSlotStatusBadge({
       >
         <X className="size-3 shrink-0" aria-hidden="true" />
         {slot.currentPick?.teamId}
+        {slot.currentPick?.isAdminReplaced && <AdminReplacedPencil />}
       </span>
     )
   }
@@ -414,8 +417,9 @@ function BracketSlotStatusBadge({
   }
   if (slot.currentPick) {
     return (
-      <span className="text-muted-foreground font-mono text-[10px] font-semibold">
+      <span className="text-muted-foreground inline-flex items-center gap-1 font-mono text-[10px] font-semibold">
         You: {slot.currentPick.teamId}
+        {slot.currentPick.isAdminReplaced && <AdminReplacedPencil />}
       </span>
     )
   }
@@ -458,8 +462,9 @@ function SlotDuelFooter({
           {opp.displayName}:
         </span>
         {opp.currentPick ? (
-          <span className="text-foreground font-mono text-[11px] font-bold">
+          <span className="text-foreground inline-flex items-center gap-1 font-mono text-[11px] font-bold">
             {opp.currentPick.teamId}
+            {opp.currentPick.isAdminReplaced && <AdminReplacedPencil />}
           </span>
         ) : opp.needsRepick && !isBracketLocked ? (
           <span className="font-mono text-[10px] font-semibold text-amber-800 dark:text-amber-300">

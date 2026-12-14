@@ -1,6 +1,20 @@
+import type { Transaction } from '@libsql/client'
+
+import insertPickRevision from './queries/insert-pick-revision.sql'
+import invalidatePickRevision from './queries/invalidate-pick-revision.sql'
+
 const CROCKFORD_BASE32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 
 export const MAX_BUSY_RETRIES = 6
+
+export type PickReplacementReason = 'player_changed_pick' | 'administrator_changed_pick'
+
+export class PickWriteConflictError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'PickWriteConflictError'
+  }
+}
 
 export function createUlid(timestampMs = Date.now()): string {
   let time = Math.max(0, Math.floor(timestampMs))
@@ -33,4 +47,72 @@ export function errorMatches(error: unknown, pattern: RegExp): boolean {
     current = (current as Error & { cause?: unknown }).cause
   }
   return false
+}
+
+export async function writePickRevisionInTx(
+  tx: Transaction,
+  input: {
+    playerId: string
+    gameId: string
+    teamId: string
+    expectedCurrentPickId: string | null
+    existingCurrentPick: { pickId: string; teamId: string } | null
+    replacementReason: PickReplacementReason
+    savedAt: number
+    ulidTimestampMs: number
+    conflictLabel: string
+  },
+): Promise<{
+  pickId: string
+  action: 'noop' | 'inserted' | 'replaced'
+}> {
+  if (input.expectedCurrentPickId !== null) {
+    if (
+      input.existingCurrentPick &&
+      input.existingCurrentPick.pickId === input.expectedCurrentPickId &&
+      input.existingCurrentPick.teamId === input.teamId
+    ) {
+      return {
+        pickId: input.existingCurrentPick.pickId,
+        action: 'noop',
+      }
+    }
+
+    const invalidated = await invalidatePickRevision.run(tx, {
+      invalidated_at: input.savedAt,
+      invalidated_reason: input.replacementReason,
+      pick_id: input.expectedCurrentPickId,
+      player_id: input.playerId,
+      game_id: input.gameId,
+    })
+
+    if (!invalidated) {
+      throw new PickWriteConflictError(
+        `Pick for ${input.conflictLabel} changed in another session. Refresh and try again.`,
+      )
+    }
+  }
+
+  const newPickId = createUlid(input.ulidTimestampMs)
+  const insertRes = await insertPickRevision.try(tx, {
+    id: newPickId,
+    player_id: input.playerId,
+    game_id: input.gameId,
+    team_id: input.teamId,
+    created_at: input.savedAt,
+  })
+
+  if (insertRes.error) {
+    if (insertRes.error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      throw new PickWriteConflictError(
+        `Conflicting Pick write for ${input.conflictLabel}. Refresh and try again.`,
+      )
+    }
+    throw insertRes.error
+  }
+
+  return {
+    pickId: newPickId,
+    action: input.expectedCurrentPickId !== null ? 'replaced' : 'inserted',
+  }
 }

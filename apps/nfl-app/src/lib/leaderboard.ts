@@ -1,6 +1,7 @@
 import type { Client } from '@libsql/client'
 
 import { loadLeagueSession } from './league-session'
+import { isAdministratorReplacementReason } from './pick-history'
 import getLeagueCurrentPicks from './queries/get-league-current-picks.sql'
 import getLeaguePlayers from './queries/get-league-players.sql'
 import getSeasonGamesWithResults from './queries/get-season-games-with-results.sql'
@@ -35,6 +36,7 @@ export type PlayerGameOutcome = {
   gameId: string
   pickedTeamId: string | null
   kind: PickOutcomeKind
+  isAdminReplaced: boolean
 }
 
 export type RecordTotals = {
@@ -119,15 +121,16 @@ function deriveOutcomeKind(
 
 function buildWeekOutcomes(
   games: ReadonlyArray<LeaderboardGame>,
-  playerPicks: ReadonlyMap<string, string> | undefined,
+  playerPicks: ReadonlyMap<string, { teamId: string; isAdminReplaced: boolean }> | undefined,
   countsBlanksAsAbsent: boolean,
 ): Array<PlayerGameOutcome> {
   return games.map((game) => {
-    const pickedTeamId = playerPicks?.get(game.gameId)
+    const pick = playerPicks?.get(game.gameId)
     return {
       gameId: game.gameId,
-      pickedTeamId: pickedTeamId ?? null,
-      kind: deriveOutcomeKind(pickedTeamId, game, countsBlanksAsAbsent),
+      pickedTeamId: pick?.teamId ?? null,
+      kind: deriveOutcomeKind(pick?.teamId, game, countsBlanksAsAbsent),
+      isAdminReplaced: pick?.isAdminReplaced ?? false,
     }
   })
 }
@@ -247,7 +250,10 @@ export async function loadLeagueLeaderboard(
     weekByGameId.set(row.game_id, row.week)
   }
 
-  const picksByPlayerAndGame = new Map<string, Map<string, string>>()
+  const picksByPlayerAndGame = new Map<
+    string,
+    Map<string, { teamId: string; isAdminReplaced: boolean }>
+  >()
   const weeksWithPicks = new Set<number>()
 
   for (const row of pickRows) {
@@ -259,7 +265,10 @@ export async function loadLeagueLeaderboard(
       playerMap = new Map()
       picksByPlayerAndGame.set(row.player_id, playerMap)
     }
-    playerMap.set(row.game_id, row.team_id)
+    playerMap.set(row.game_id, {
+      teamId: row.team_id,
+      isAdminReplaced: isAdministratorReplacementReason(row.prior_invalidated_reason),
+    })
   }
 
   const sortedWeeks = [...gamesByWeek.keys()].toSorted((a, b) => a - b)

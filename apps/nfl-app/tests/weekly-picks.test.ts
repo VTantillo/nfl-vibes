@@ -166,6 +166,7 @@ describe('loadWeeklyPicks read model', () => {
       pickId: 'pk-vic-1',
       teamId: 'BUF',
       createdAt: 1765300100,
+      isAdminReplaced: false,
     })
 
     // Public unlocked Picks of other League Players are visible before Lock.

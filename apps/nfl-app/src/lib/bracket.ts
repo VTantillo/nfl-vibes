@@ -23,8 +23,17 @@ import {
   type PostseasonGameRowInput,
 } from './bracket-engine'
 import { loadLeagueSession } from './league-session'
-import { loadLeaguePostseasonPickHistory, type PickRevisionEntry } from './pick-history'
-import { createUlid, errorMatches, MAX_BUSY_RETRIES } from './pick-write-utils'
+import {
+  isAdministratorReplacementReason,
+  loadLeaguePostseasonPickHistory,
+  type PickRevisionEntry,
+} from './pick-history'
+import {
+  errorMatches,
+  MAX_BUSY_RETRIES,
+  PickWriteConflictError,
+  writePickRevisionInTx,
+} from './pick-write-utils'
 import {
   computeProjectedStandings,
   type ConferenceId,
@@ -40,7 +49,6 @@ import getPlayerSeasonCurrentPicks from './queries/get-player-season-current-pic
 import getPostseasonGames from './queries/get-postseason-games.sql'
 import getSeasonGamesWithResults from './queries/get-season-games-with-results.sql'
 import getTeamsWithDivisions from './queries/get-teams-with-divisions.sql'
-import insertPickRevision from './queries/insert-pick-revision.sql'
 import invalidatePickRevision from './queries/invalidate-pick-revision.sql'
 
 export type {
@@ -302,12 +310,13 @@ async function persistCascadeInvalidations(
   playerId: string,
   cascade: ReadonlyArray<{ pickId: string; gameId: string }>,
   savedAt: number,
+  explicitCascadeAt?: number,
 ): Promise<{ invalidatedGameIds: Array<string>; cascadeInvalidatedAt: number | null }> {
   if (cascade.length === 0) {
     return { invalidatedGameIds: [], cascadeInvalidatedAt: null }
   }
 
-  const cascadeInvalidatedAt = savedAt + 1
+  const cascadeInvalidatedAt = explicitCascadeAt ?? savedAt + 1
   for (const item of cascade) {
     await invalidatePickRevision.run(tx, {
       invalidated_at: cascadeInvalidatedAt,
@@ -459,6 +468,7 @@ export async function loadProjectedBracket(
       pickId: row.pick_id,
       teamId: row.team_id,
       createdAt: Number(row.created_at),
+      isAdminReplaced: isAdministratorReplacementReason(row.prior_invalidated_reason),
     })
   }
 
@@ -798,13 +808,6 @@ export type SaveBracketPickResult =
       cascadeInvalidatedAt: number | null
     }
 
-class BracketPickConflictError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'BracketPickConflictError'
-  }
-}
-
 class BracketPickValidationError extends Error {
   constructor(message: string) {
     super(message)
@@ -922,53 +925,31 @@ export async function saveBracketPick(
       }
 
       const existing = postseasonPicks.get(input.gameId) ?? null
-      if (input.expectedCurrentPickId !== null) {
-        if (existing && existing.pickId === input.expectedCurrentPickId) {
-          if (existing.teamId === input.teamId) {
-            await tx.commit()
-            return {
-              status: 'saved',
-              pickId: existing.pickId,
-              savedAt,
-              replaced: false,
-              invalidatedGameIds: [],
-              cascadeInvalidatedAt: null,
-            }
-          }
-        }
-
-        const invalidated = await invalidatePickRevision.run(tx, {
-          invalidated_at: savedAt,
-          invalidated_reason: 'player_changed_pick',
-          pick_id: input.expectedCurrentPickId,
-          player_id: contextRow.player_id,
-          game_id: input.gameId,
-        })
-
-        if (!invalidated) {
-          throw new BracketPickConflictError(
-            `Your Pick for ${targetSlot.label} changed in another session. Refresh and try again.`,
-          )
-        }
-      }
-
-      const newPickId = createUlid(now.getTime())
-      const insertRes = await insertPickRevision.try(tx, {
-        id: newPickId,
-        player_id: contextRow.player_id,
-        game_id: input.gameId,
-        team_id: input.teamId,
-        created_at: savedAt,
+      const writeRes = await writePickRevisionInTx(tx, {
+        playerId: contextRow.player_id,
+        gameId: input.gameId,
+        teamId: input.teamId,
+        expectedCurrentPickId: input.expectedCurrentPickId,
+        existingCurrentPick: existing ? { pickId: existing.pickId, teamId: existing.teamId } : null,
+        replacementReason: 'player_changed_pick',
+        savedAt,
+        ulidTimestampMs: now.getTime(),
+        conflictLabel: targetSlot.label,
       })
 
-      if (insertRes.error) {
-        if (insertRes.error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-          throw new BracketPickConflictError(
-            `Conflicting Pick write for ${targetSlot.label}. Refresh and try again.`,
-          )
+      if (writeRes.action === 'noop') {
+        await tx.commit()
+        return {
+          status: 'saved',
+          pickId: writeRes.pickId,
+          savedAt,
+          replaced: false,
+          invalidatedGameIds: [],
+          cascadeInvalidatedAt: null,
         }
-        throw insertRes.error
       }
+
+      const newPickId = writeRes.pickId
 
       const cascade = computeBracketInvalidationCascade({
         season,
@@ -1013,7 +994,7 @@ export async function saveBracketPick(
         }
       }
 
-      if (error instanceof BracketPickConflictError) {
+      if (error instanceof PickWriteConflictError) {
         return { status: 'conflict', message: error.message }
       }
       if (error instanceof BracketPickValidationError) {
@@ -1051,6 +1032,8 @@ export async function cascadePostseasonPicksAfterRegularSeasonSave(
     afterRegularPicks: ReadonlyMap<string, string>
     savedAt: number
     now: Date
+    explicitCascadeAt?: number
+    skipGameIds?: ReadonlySet<string>
   },
 ): Promise<{ invalidatedGameIds: Array<string>; cascadeInvalidatedAt: number | null }> {
   const postseasonRows = await getPostseasonGames.run(tx)
@@ -1102,7 +1085,7 @@ export async function cascadePostseasonPicksAfterRegularSeasonSave(
 
   const postseasonPicks = mapPostseasonPickRows(postseasonPickRows)
 
-  const cascade = computeBracketInvalidationCascade({
+  const rawCascade = computeBracketInvalidationCascade({
     season: input.season,
     beforeConferences: beforeProjected.conferences,
     afterConferences: afterProjected.conferences,
@@ -1111,6 +1094,96 @@ export async function cascadePostseasonPicksAfterRegularSeasonSave(
     postseasonGames: postseasonInputs,
     beforeBracketPicks: postseasonPicks,
   })
+  const cascade = input.skipGameIds
+    ? rawCascade.filter((item) => !input.skipGameIds!.has(item.gameId))
+    : rawCascade
 
-  return persistCascadeInvalidations(tx, input.playerId, cascade, input.savedAt)
+  return persistCascadeInvalidations(
+    tx,
+    input.playerId,
+    cascade,
+    input.savedAt,
+    input.explicitCascadeAt,
+  )
+}
+
+/**
+ * Runs inside an active write transaction after a Player's postseason Pick has
+ * been updated. If the Bracket Lock has not passed, invalidates only downstream
+ * Current postseason Picks whose own derived Matchup changed.
+ */
+export async function cascadePostseasonPicksAfterBracketSave(
+  tx: Transaction,
+  input: {
+    playerId: string
+    season: number
+    persistedBracketLockAt: number | null
+    beforeBracketPicks: ReadonlyMap<string, BracketCurrentPick>
+    changedGameId: string
+    changedPick: BracketCurrentPick
+    regularPicks: ReadonlyMap<string, string>
+    savedAt: number
+    now: Date
+    explicitCascadeAt?: number
+    skipGameIds?: ReadonlySet<string>
+  },
+): Promise<{ invalidatedGameIds: Array<string>; cascadeInvalidatedAt: number | null }> {
+  const postseasonRows = await getPostseasonGames.run(tx)
+  if (postseasonRows.length === 0) {
+    return { invalidatedGameIds: [], cascadeInvalidatedAt: null }
+  }
+
+  const bracketLockAt = resolveBracketLock({
+    wildCardKickoffs: extractWildCardKickoffs(postseasonRows),
+    persistedBracketLockAt: input.persistedBracketLockAt,
+    now: input.now,
+  })
+  const editability = evaluateBracketEditability({ lockAt: bracketLockAt, now: input.now })
+  if (!editability.isEditable) {
+    return { invalidatedGameIds: [], cascadeInvalidatedAt: null }
+  }
+
+  const teamRows = await getTeamsWithDivisions.run(tx)
+  const gameRows = await getSeasonGamesWithResults.run(tx)
+
+  const teams = buildTeamInputs(teamRows)
+  const teamCatalog = buildTeamCatalog(teams)
+  const { games: regularSeasonGames } = buildRegularSeasonInputs(gameRows)
+  const postseasonInputs = buildPostseasonInputs(postseasonRows)
+
+  const actualProjected = computeProjectedStandings({
+    teams,
+    games: regularSeasonGames,
+    currentPicks: new Map(),
+  })
+  const projected = computeProjectedStandings({
+    teams,
+    games: regularSeasonGames,
+    currentPicks: input.regularPicks,
+  })
+
+  const rawCascade = computeBracketInvalidationCascade({
+    season: input.season,
+    beforeConferences: projected.conferences,
+    afterConferences: projected.conferences,
+    actualConferences: actualProjected.conferences,
+    allTeams: teamCatalog,
+    postseasonGames: postseasonInputs,
+    beforeBracketPicks: input.beforeBracketPicks,
+    changedBracketPick: {
+      gameId: input.changedGameId,
+      pick: input.changedPick,
+    },
+  })
+  const cascade = input.skipGameIds
+    ? rawCascade.filter((item) => !input.skipGameIds!.has(item.gameId))
+    : rawCascade
+
+  return persistCascadeInvalidations(
+    tx,
+    input.playerId,
+    cascade,
+    input.savedAt,
+    input.explicitCascadeAt,
+  )
 }

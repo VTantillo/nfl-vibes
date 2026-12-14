@@ -31,6 +31,7 @@ import { Check, ChevronDown, Lock, RefreshCw, Users, X } from 'lucide-react'
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { z } from 'zod'
 
+import { AdminReplacedPencil } from '@/components/admin-replaced-pencil'
 import { Kbd } from '@/components/ui/kbd'
 import { readAuthCookie } from '@/lib/auth-cookie'
 import { db } from '@/lib/db'
@@ -205,12 +206,14 @@ function DesktopTeamButton({
   selected,
   disabled,
   keyHint,
+  isAdminReplaced = false,
   onChoose,
 }: {
   team: WeeklyPickTeam
   selected: boolean
   disabled: boolean
   keyHint: string
+  isAdminReplaced?: boolean
   onChoose: () => void
 }) {
   return (
@@ -227,9 +230,10 @@ function DesktopTeamButton({
         disabled && 'cursor-not-allowed opacity-75',
       )}
     >
-      <span className="flex min-w-0 items-baseline gap-2">
+      <span className="flex min-w-0 items-center gap-2">
         <span className="w-9 shrink-0 font-mono text-xs font-bold">{team.id}</span>
         <span className="truncate text-sm font-medium">{team.shortName}</span>
+        {isAdminReplaced && <AdminReplacedPencil />}
       </span>
       <span
         className={cn(
@@ -252,11 +256,13 @@ function PhoneTeamButton({
   team,
   selected,
   disabled,
+  isAdminReplaced = false,
   onChoose,
 }: {
   team: WeeklyPickTeam
   selected: boolean
   disabled: boolean
+  isAdminReplaced?: boolean
   onChoose: () => void
 }) {
   return (
@@ -273,9 +279,10 @@ function PhoneTeamButton({
         disabled && 'cursor-not-allowed opacity-75',
       )}
     >
-      <span className="flex min-w-0 items-baseline gap-1.5">
+      <span className="flex min-w-0 items-center gap-1.5">
         <span className="font-mono text-xs font-bold">{team.id}</span>
         <span className="truncate text-xs font-medium">{team.shortName}</span>
+        {isAdminReplaced && <AdminReplacedPencil />}
       </span>
       <span
         className={cn(
@@ -572,14 +579,16 @@ function LeaguePicksSection({
                       </td>
                       {leaguePicks.map((player) => {
                         const teamId = player.picksByGameId[game.gameId]
+                        const isAdminReplaced = player.adminReplacedGameIds.includes(game.gameId)
                         return (
                           <td
                             key={player.playerId}
                             className="px-2 py-1.5 text-center font-mono font-semibold tabular-nums"
                           >
                             {teamId ? (
-                              <span className="bg-muted text-foreground inline-block min-w-11 px-1.5 py-0.5">
+                              <span className="bg-muted text-foreground inline-flex min-w-11 items-center justify-center gap-1 px-1.5 py-0.5">
                                 {teamId}
+                                {isAdminReplaced && <AdminReplacedPencil />}
                               </span>
                             ) : (
                               <span className="text-muted-foreground">—</span>
@@ -859,6 +868,11 @@ function WeeklyPicksView({
                         selected={chosen === game.awayTeam.id}
                         disabled={!isEditable}
                         keyHint="1"
+                        isAdminReplaced={
+                          chosen === game.awayTeam.id &&
+                          game.currentPick?.teamId === game.awayTeam.id &&
+                          game.currentPick.isAdminReplaced
+                        }
                         onChoose={() => handleSelectPick(game.gameId, game.awayTeam.id)}
                       />
                       <div className="text-muted-foreground flex flex-col items-center justify-center px-1 text-center font-mono text-[10px] leading-tight uppercase tabular-nums">
@@ -879,6 +893,11 @@ function WeeklyPicksView({
                         selected={chosen === game.homeTeam.id}
                         disabled={!isEditable}
                         keyHint="2"
+                        isAdminReplaced={
+                          chosen === game.homeTeam.id &&
+                          game.currentPick?.teamId === game.homeTeam.id &&
+                          game.currentPick.isAdminReplaced
+                        }
                         onChoose={() => handleSelectPick(game.gameId, game.homeTeam.id)}
                       />
                     </div>
@@ -907,6 +926,11 @@ function WeeklyPicksView({
                         team={game.awayTeam}
                         selected={chosen === game.awayTeam.id}
                         disabled={!isEditable}
+                        isAdminReplaced={
+                          chosen === game.awayTeam.id &&
+                          game.currentPick?.teamId === game.awayTeam.id &&
+                          game.currentPick.isAdminReplaced
+                        }
                         onChoose={() => handlePhoneToggle(game.gameId, game.awayTeam.id)}
                       />
                       <div className="text-muted-foreground flex flex-col items-center justify-center text-center font-mono text-[9px] leading-tight uppercase tabular-nums">
@@ -926,6 +950,11 @@ function WeeklyPicksView({
                         team={game.homeTeam}
                         selected={chosen === game.homeTeam.id}
                         disabled={!isEditable}
+                        isAdminReplaced={
+                          chosen === game.homeTeam.id &&
+                          game.currentPick?.teamId === game.homeTeam.id &&
+                          game.currentPick.isAdminReplaced
+                        }
                         onChoose={() => handlePhoneToggle(game.gameId, game.homeTeam.id)}
                       />
                     </div>
