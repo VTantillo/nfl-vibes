@@ -271,7 +271,7 @@ function RevisionGroupCard({
     >
       <span
         aria-hidden="true"
-        className={cn('absolute top-4 -left-[25px] size-2.5 ring-4', tone.dot)}
+        className={cn('absolute top-4 -left-6.25 size-2.5 ring-4', tone.dot)}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -486,7 +486,7 @@ function PickHistoryView({
               aria-labelledby={`history-heading-${section.key}`}
               className="scroll-mt-28"
             >
-              <div className="bg-background/95 sticky top-[88px] z-10 -mx-1 mb-3 flex items-center justify-between px-1 py-1.5 backdrop-blur">
+              <div className="bg-background/95 sticky top-22 z-10 -mx-1 mb-3 flex items-center justify-between px-1 py-1.5 backdrop-blur">
                 <div className="flex items-center gap-2">
                   <span
                     className={cn(
